@@ -22,7 +22,7 @@ sidecars reach it on `http://fass:8000`).
   the box, every `/v1/*` endpoint — including the ones that execute
   ffmpeg and rewrite the deployment config — is open to anyone who can
   reach port 8000. The Config tab's **API key** section
-  ([Config & self-management](#11-config--self-management)) can require
+  ([Config & self-management](#12-config--self-management)) can require
   `Authorization: Bearer <key>` on every `/v1/*` call (401 otherwise),
   and its **API/MCP** master ticker can switch the whole API off —
   every `/v1/*` route then answers 404 (API-absent) and `fass mcp`
@@ -45,17 +45,18 @@ container). A `-i <file>` prefix is accepted everywhere a filename is taken.
 4. [Player streams](#4-player-streams)
 5. [VMAF / quality scoring](#5-vmaf--quality-scoring)
 6. [Bitrate visualisation (vviz)](#6-bitrate-visualisation-vviz)
-7. [Media info](#7-media-info)
-8. [Files](#8-files)
-9. [Presets](#9-presets)
-10. [RAG](#10-rag)
-11. [Config & self-management](#11-config--self-management)
-12. [Volumes](#12-volumes)
-13. [Encryption keys](#13-encryption-keys)
-14. [Media serving](#14-media-serving)
-15. [Run logs](#15-run-logs)
-16. [UI](#16-ui)
-17. [Database (PostgreSQL)](#17-database-postgresql)
+7. [Video complexity (VCA)](#7-video-complexity-vca)
+8. [Media info](#8-media-info)
+9. [Files](#9-files)
+10. [Presets](#10-presets)
+11. [RAG](#11-rag)
+12. [Config & self-management](#12-config--self-management)
+13. [Volumes](#13-volumes)
+14. [Encryption keys](#14-encryption-keys)
+15. [Media serving](#15-media-serving)
+16. [Run logs](#16-run-logs)
+17. [UI](#17-ui)
+18. [Database (PostgreSQL)](#18-database-postgresql)
 
 ---
 
@@ -494,7 +495,63 @@ curl -s -X POST http://localhost:8000/v1/vviz \
 
 ---
 
-## 7. Media info
+## 7. Video complexity (VCA)
+
+### `POST /v1/vca`  → **202**
+
+Video Complexity Analysis of one file — the Files tab's right-click
+"vca" item. The fork's filter writes one CSV row per decoded frame
+(E = mean normalized low-pass DCT energy, h = mean |dE| against the
+previous frame); the source is read in place (no remux). Body:
+
+| field | meaning |
+|---|---|
+| `target` | `input` (default) / `output` — the volume to resolve |
+| `file` | bare filename in that volume |
+| `mode` | `config` (default: follow the config `vca` section) / `auto` / `cpu` / `gpu` |
+
+Filter and options come from the config `vca` section
+(`blocksize`, `n`, `lowpass`, `simd`, `brightness`, `chroma`,
+`cpu_max_s`). The backend rule is hard: a file at or under
+`vca.cpu_max_s` seconds (default 60) **always** runs the CPU `vca`
+filter, even `mode: "gpu"` — a note says so. Beyond it `auto` takes
+`vca_cuda` when an sm_75+ GPU is visible and this ffmpeg build ships
+the filter, otherwise the CPU with the reason in `notes`; a pinned
+`gpu` with no eligible GPU is a **502**.
+
+```sh
+curl -s -X POST http://localhost:8000/v1/vca \
+  -H 'content-type: application/json' \
+  -d '{"target": "input", "file": "movie.mp4", "mode": "auto"}'
+# {"job_id": "9f2c1ab0d3e1", "target": "input", "file": "movie.mp4",
+#  "filter": "vca_cuda", "mode": "auto", "notes": [], "duration": 212.4}
+```
+
+Errors: **400** bare-name problems / no video stream / a rule conflict
+the request asked to be told about; **404** file not in that volume;
+**502** pinned `gpu` without an eligible GPU; **503** no ffmpeg or the
+output folder not mounted (the CSV workdir lives there, deleted with
+the job).
+
+### `GET /v1/vca/{job_id}`
+
+Poll the job: `status` `queued` → `analyzing` (live "N frames,
+HH:MM:SS" progress + percent, the vmaf pattern) → `done` / `error` /
+`cancelled`. The finished `result` carries the series stats
+(`frames`, `e_mean`/`e_max`, `h_mean`/`h_max`, `fps`, `elapsed`, the
+filter/mode/notes actually used) and `chart`: the complete
+self-contained HTML page (E above h, shared axis, hover crosshair)
+the Info tab loads into its sandboxed iframe.
+
+### `POST /v1/vca/{job_id}/cancel`
+
+Stop a running job: the worker's flag is set and the live ffmpeg
+process group is killed (TERM, then KILL). A finished job is a no-op.
+→ `{"cancelled": true|false, "status": …}`
+
+---
+
+## 8. Media info
 
 ### `GET /v1/mediainfo?target=input&file=<name>`
 
@@ -524,7 +581,7 @@ file with no video stream, a failing ffmpeg, a timeout → 200 with
 
 ---
 
-## 8. Files
+## 9. Files
 
 ### `GET /v1/files?dir=input&limit=0&offset=0&pattern=&sort=date`
 
@@ -555,7 +612,7 @@ overwrites. The output original survives (copy, not move).
 
 ---
 
-## 9. Presets
+## 10. Presets
 
 A preset freezes one successful generation (instruction + inputs + command)
 into `<md5>.json` in the presets dir — re-saving the same generation lands on
@@ -580,7 +637,7 @@ traversal guard). 404 unknown, 500 corrupt.
 
 ---
 
-## 10. RAG
+## 11. RAG
 
 Both endpoints are fail-open: RAG disabled, a dead service, or any client
 error answer 200 with `ok: false` + a human-readable `error` — the tab
@@ -612,7 +669,7 @@ curl -s -X POST http://localhost:8000/v1/rag/query \
 
 ---
 
-## 11. Config & self-management
+## 12. Config & self-management
 
 ### `GET /v1/config`
 
@@ -718,7 +775,7 @@ expected); only `configured && !ok` means "LLM down".
 
 ---
 
-## 12. Volumes
+## 13. Volumes
 
 ### `GET /v1/volumes/free`
 
@@ -729,7 +786,7 @@ warns when `free_gb` drops below the saved `volumes.min_output_free_gb`.
 
 ---
 
-## 13. Encryption keys
+## 14. Encryption keys
 
 ### `GET /keys/{name}`
 
@@ -748,7 +805,7 @@ curl -s http://localhost:8000/keys/keyinfo.txt
 
 ---
 
-## 14. Media serving
+## 15. Media serving
 
 ### `GET /media/output/{filename}`
 
@@ -762,7 +819,7 @@ folder for a chained processing (`/input/<name>`).
 
 ---
 
-## 15. Run logs
+## 16. Run logs
 
 ### `GET /v1/logs`
 
@@ -785,7 +842,7 @@ banner over 10 000; on-disk file always full).
 
 ---
 
-## 16. UI
+## 17. UI
 
 ### `GET /`
 
@@ -798,9 +855,18 @@ Fixed allowlist only: `shaka-player.compiled.js` (shaka-player 5.3.2) and
 `plotly.min.js` (plotly.js 3.0.1). Anything else → 404 (no directory
 browsing).
 
+### `GET /ffmpeg_full.html`
+
+The full `ffmpeg -h full` of the build the container runs, as one
+self-contained searchable HTML page (the RAG tab's **ffmpeg options**
+link). Bundled in the wheel from `fass/static/ffmpeg_full.html`;
+regenerate per base image with `scripts/gen_ffmpeg_doc.sh` (the rule:
+every new ffmpeg docker). Public like `/static`; → `text/html`, or 404
+when the build carries no reference.
+
 ---
 
-## 17. Database (PostgreSQL)
+## 18. Database (PostgreSQL)
 
 The PostgreSQL mirror of the settings and the whole Runs-tab history
 (schema: `schema_version`, `settings`, `runs`, `run_logs`, `workers`).

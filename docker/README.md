@@ -42,7 +42,11 @@ host folder ──(volume)──▶ /config   config.json (the Config tab reads/
   VCA/vca_cuda filters — pulled
   automatically on first build; the main README's
   [Docker deployment](../README.md#docker-deployment) section covers the
-  supported card generations)
+  supported card generations). When fass moves to a NEW base image, run
+  `scripts/gen_ffmpeg_doc.sh <image>` from the repo root and commit the
+  result — the RAG tab's **ffmpeg options** page
+  (`fass/static/ffmpeg_full.html`, served at `GET /ffmpeg_full.html`)
+  must always describe the ffmpeg the container actually carries
 
 The image is a **deployment** build: `FASS_ALLOW_EXECUTE=1` is baked in, so
 only run it where you want fass to execute FFmpeg. A development checkout
