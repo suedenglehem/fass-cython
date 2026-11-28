@@ -727,8 +727,11 @@ curl -s http://127.0.0.1:8000/v1/commands \
 ```
 
 `assets` is a **map of id → path/URL** and must include `main` (the
-input video); extra ids bind further inputs (a value may be
-`"kind:path"` to pin the kind). `target_shell` takes only `"posix"` —
+input video) — unless `output_filename` is set: an empty input is then
+legitimate (the instruction may describe media generated from nothing —
+'generate video using lavfi…' — and reaches the generator as the stated
+fact 'input file is not set'); extra ids bind further inputs (a value
+may be `"kind:path"` to pin the kind). `target_shell` takes only `"posix"` —
 the rendering is derived from argv, never parsed back. `preflight:
 true` checks the local FFmpeg build before planning; `generation_id`
 makes an in-flight generation cancellable (`POST /v1/commands/cancel`);
