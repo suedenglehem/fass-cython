@@ -1,9 +1,14 @@
 # syntax=docker/dockerfile:1
 # The PUBLIC fass image: fully code-stripped, Cython-compiled.
 #
-# Base = the shipped runtime (CUDA ffmpeg 9.0.2 + libvmaf + tsduck + bento4
-# + the /opt/venv dependency set), pinned to the very release the wheel
-# below was compiled from (v1.618033.3cef051). This layer adds ONLY the
+# Base = the shipped runtime (FFmpeg git master from
+# boris271142/ffmpeg-sm_75_120:git-vca-cuda — vca + bit-exact vca_cuda,
+# RIST, CUDA libvmaf — plus tsduck + bento4 + the /opt/venv dependency
+# set), pinned to the previous release (v1.618033.e81825b). This layer
+# adds ONLY the compiled wheel; when the ffmpeg base itself changes
+# (like the 2026-11-28 VCA swap), rebuild the FULL image from the dev
+# repo's docker/Dockerfile first and strip on top of that instead.
+# This layer adds ONLY the
 # compiled wheel and then removes every readable source:
 #   * site-packages: the source-bearing `pip install .` of the base is
 #     uninstalled, and fass is reinstalled from the wheel (.py=0, .so=41);
@@ -19,7 +24,7 @@
 #   docker run --rm --entrypoint sh <tag> -c \
 #     'find / -xdev -path /proc -prune -o -name "*.py" -path "*fass*" -print | wc -l
 #      find /work -name "*.c" 2>/dev/null | wc -l'
-FROM boris271142/fass:v1.618033.3cef051
+FROM boris271142/fass:v1.618033.e81825b
 
 # NB: keep the wheel's ORIGINAL filename — pip rejects a renamed .whl
 # ("not a valid wheel filename"), so it lands in /tmp/ under its own name.
