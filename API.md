@@ -858,8 +858,9 @@ browsing).
 ### `GET /ffmpeg_full.html`
 
 The full `ffmpeg -h full` of the build the container runs, as one
-self-contained searchable HTML page (the RAG tab's **ffmpeg options**
-link). Bundled in the wheel from `fass/static/ffmpeg_full.html`;
+self-contained searchable HTML page — the RAG tab's **rag help**
+option opens it in a new browser tab. Bundled in the wheel from
+`fass/static/ffmpeg_full.html`;
 regenerate per base image with `scripts/gen_ffmpeg_doc.sh` (the rule:
 every new ffmpeg docker). Public like `/static`; → `text/html`, or 404
 when the build carries no reference.
