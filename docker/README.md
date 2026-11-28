@@ -44,7 +44,7 @@ host folder ──(volume)──▶ /config   config.json (the Config tab reads/
   [Docker deployment](../README.md#docker-deployment) section covers the
   supported card generations). When fass moves to a NEW base image, run
   `scripts/gen_ffmpeg_doc.sh <image>` from the repo root and commit the
-  result — the RAG tab's **ffmpeg options** page
+  result — the page behind the RAG tab's **rag help** button
   (`fass/static/ffmpeg_full.html`, served at `GET /ffmpeg_full.html`)
   must always describe the ffmpeg the container actually carries
 
