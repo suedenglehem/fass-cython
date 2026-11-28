@@ -1276,8 +1276,9 @@ code-stripped**: it is built from the Cython-compiled wheel in the public
 dist (`fass-cython`) — the container ships the compiled binary modules
 only, with **zero `.py` and `.c` sources inside**, and behaves exactly
 like the release it is pinned to (same entrypoint, commands and version).
-The image's FFmpeg (base `boris271142/ffmpeg-sm_75_120`, a
-rebuild of `jrottenberg/ffmpeg` 9.0.2) is compiled with **CUDA compute
+The image's FFmpeg (base `boris271142/ffmpeg-sm_75_120`, tag
+`:git-vca-cuda`: FFmpeg **git master** rebuilt with the **VCA** block-analysis
+filters and RIST) is compiled with **CUDA compute
 compatibility 7.5** — the compute capability of NVIDIA's **Turing**
 generation: its CUDA filter stack (`scale_cuda`, `overlay_cuda`, the
 `hwupload`/`hwdownload` bridges, GPU decode) is built as **compute_75
@@ -1301,7 +1302,11 @@ older than Ampere — which is why the base is rebuilt.) The floor applies
 to the CUDA *filters*: NVENC / NVDEC / CUVID are header-only (ffnvcodec)
 driver APIs and are not gated by it.
 
-The base also builds **libvmaf with CUDA** — the `libvmaf_cuda` filter
+The base also carries the **VCA** filter pair from
+[VCA-FFmpeg](https://github.com/cd-athena/VCA-FFmpeg) (ACM MM '26): per-block
+DCT-energy + brightness analysis written to CSV — `vca` on CPU, `vca_cuda`
+on GPU (bit-exact CSVs): `-vf "hwupload_cuda,vca_cuda=blocksize=32:file=/output/vca.csv" -f null -`
+runnable straight from the FFmpeg tab. The base also builds **libvmaf with CUDA** — the `libvmaf_cuda` filter
 that the VMAF tab's `on gpu` path scores with. That rebuild matters:
 libvmaf 3.0.0's meson embeds each CUDA kernel as bare `nvcc --ptx` with
 no arch flag, so it defaults to **sm_52** PTX that modern drivers no
@@ -1393,7 +1398,7 @@ details:
 [docker/README.md — Multicast](docker/README.md#multicast-host-network-mode).
 
 **RIST input/output** — the base image's ffmpeg speaks `rist://`
-natively (ffmpeg 9.0.2 + librist 0.2.20, built into
+natively (the git-master build + librist 0.2.20, built into
 `boris271142/ffmpeg-sm_75_120` itself — the in-repo RIST rebuild stage
 is gone). A working send/receive pair, verified end-to-end (8 s of
 1280x720 H.264, 4.7 MB received, loopback):
