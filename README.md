@@ -20,7 +20,14 @@ instruction ──> NLU (rules | llm) ──> EditPlan (strict schema)
 
 **Linux deployment, native Windows deployment.** The Docker stack (the
 primary deployment) uses the NVIDIA runtime for the GPU path and
-installs via `setup.sh` (Linux only). There is also a **native Windows
+installs via `setup.sh` (Linux only). **`install.sh` is the one front
+door for both deployments**: it asks which one you want — or takes every
+setting from a file with `--config FILE` (all keys documented in
+`install.yaml.example`) — and runs the right installer. The
+**dockerless** option is Linux without Docker and without admin
+rights: a self-contained CLI — its own Python, the static FFmpeg
+release, sqlite — dropped entirely inside your user folder (Quick start
+below; full details under **Dockerless CLI installer**). There is also a **native Windows
 10 deployment** — no Docker, no WSL — with bundled FFmpeg 9.1-full +
 TSDuck, set up by `windows\win-setup.ps1` and served by
 `windows\serve.ps1`; see [Windows deployment](#windows-deployment).
@@ -45,6 +52,31 @@ python3 -m venv .venv
 On Windows, the two steps above are `windows\win-setup.ps1` (venv +
 install + bundled binaries) and `windows\serve.ps1` (the service) — see
 [Windows deployment](#windows-deployment).
+
+**Linux, no Docker, no admin rights** — the dockerless CLI installer is
+two commands and needs nothing preinstalled (no python, no ffmpeg, no
+root; everything lands under `~/.local/share/fass`):
+
+```bash
+curl -fsSL https://github.com/suedenglehem/jrottenberg-ffmpeg-sm_75_120/releases/latest/download/install_cli.sh -o install_cli.sh
+bash install_cli.sh
+```
+
+It fetches three sha-pinned pieces — a standalone CPython 3.12, the
+static ffmpeg/ffprobe/ffplay release (found automatically through
+`FASS_HOME`, no PATH edits), and the fass wheel plus every dependency
+installed fully **offline** — writes a sqlite-backed `.fass-config.json`
+and a `bin/fass` entry point, then smoke-tests the whole chain. After it:
+`fass env`, `fass serve --port 8000`, or
+`fass "<instruction>" clip.mp4 -o out.mp4 --execute`. Re-run it anytime
+with `--offline DIR` (no network), `--prefix DIR`, `--add-path`. See
+**Dockerless CLI installer (no admin rights)** below. In a fass-cython
+checkout, `./install.sh` is the unified front door for BOTH deployments
+(docker included): run without arguments for an interview, or give it
+`--config install.yaml` (all settings in one file, see
+`install.yaml.example`) for zero questions — docker mode then maps the
+file onto `setup.sh` flags, dockerless mode onto `install_cli.sh` + the
+LLM config section.
 
 Every request returns one of four structured outcomes — `ready`,
 `needs_clarification`, `unsupported`, `error`. Ambiguity is a first-class
@@ -1564,6 +1596,35 @@ plus the libvmaf models, released as a zip (`static-v*` on
 folder's `bin/` so each tool sits beside the `lib/` it finds through
 its `$ORIGIN/lib` RUNPATH (glibc/libstdc++/libcuda stay dynamic by
 design; ffplay's SDL2 is bundled there too).
+
+**Dockerless CLI installer (no admin rights).** One file, one command
+(2026-11-29):
+
+```
+curl -fsSL https://github.com/suedenglehem/jrottenberg-ffmpeg-sm_75_120/releases/latest/download/install_cli.sh -o install_cli.sh
+bash install_cli.sh
+```
+
+Everything lands under `~/.local/share/fass` (or `--prefix DIR`): a
+bundled standalone **CPython 3.12** (pinned URL + sha256 — the target
+needs no python), the static release's **ffmpeg / ffprobe / ffplay**
+(`bin/` + `lib/` + `share/` — exactly the install folder the resolution
+order above finds, so no PATH work), the fass wheel with **all** deps
+installed fully **offline** from the pinned `fass-cli-bundle-*` tarball,
+the entry point `bin/fass` (exports the `FASS_HOME`/`FASS_CONFIG`
+defaults), and a `.fass-config.json` preconfigured for **sqlite** with
+an absolute `data/fass.db` path. No admin rights, no docker, no system
+package, and nothing outside the install folder — PATH is untouched
+unless `--add-path`. `--offline DIR` installs with no network at all
+when the three pinned files were fetched beforehand; `--reinstall`
+redoes an install. Afterwards: `fass env`, `fass serve --port 8000`
+(web UI; add an `llm` section to the config), or the CLI
+(`fass "<instruction>" in.mp4 -o out.mp4 --execute`). Releases live on
+the **public** ffmpeg-fork repo as `cli-v*` (the fass repo is private —
+the installer's downloads must be anonymous), the same repo as the
+static zip; rebuild + republish bumps every pin automatically via
+`scripts/cli_release.sh` (the fass-cython build repo). Linux x86_64
+only — the native Windows path stays `win-setup.ps1` + `serve.ps1`.
 
 **RAG, standalone.** The RAG service is `windows\rag-local.ps1` — the
 same compiled `rag.server` from the repo venv against the baked corpus,

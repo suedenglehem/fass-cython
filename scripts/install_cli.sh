@@ -211,5 +211,6 @@ Try:
   fass env                              # registry/probes
   fass "<your instruction>" in.mp4 -o out.mp4 --execute
   fass serve --port 8000                # web UI (Config tab sets the LLM)
-LLM: edit $PREFIX/.fass-config.json  -> "llm": { "url": "...", "model": "..." }
+LLM: add to $PREFIX/.fass-config.json (comma after the "db" block):
+  "llm": {"provider": "openai", "host": "192.168.0.9", "port": 8080, "model": "my-model"}
 EOF

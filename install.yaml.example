@@ -1,0 +1,47 @@
+# fass install config — feed to ./install.sh --config THIS_FILE
+# Flat "key: value" lines only (one level; # comments; quotes optional).
+# Every key is optional except mode; unset keys keep the sub-installer
+# default. Unknown keys abort with an error (typo guard).
+
+# ---- which deployment -----------------------------------------------------
+mode: docker              # docker | dockerless
+
+# ============================================================================
+# mode: docker  (runs setup.sh --yes with these answers; needs docker)
+# ============================================================================
+ui_port: 8000             # web UI + API host port
+http_port: 8001           # fass-http stream sidecar port (HLS/DASH)
+bind: 127.0.0.1           # 127.0.0.1 = local only, 0.0.0.0 = all interfaces
+input: /srv/fass/input    # media in  (folders are created)
+output: /srv/fass/output  # media out
+log: /srv/fass/log        # run logs
+config: /srv/fass/config  # config folder (config.json lives here)
+#scores: /srv/fass/scores # quality-scores folder (optional)
+#gpu_pin: 1               # pin fass's ffmpeg to GPU ordinal N (optional)
+upgrade: false            # true = remove an older fass install's containers
+
+# LLM (command generation + second validation): no_llm true = skip it all
+no_llm: false
+llm_url: http://172.17.0.1:8080   # OpenAI-compatible base URL
+llm_api_key: ""                   # empty = no key
+llm_model: qwen3.8-27b
+llm_timeout: 10                   # seconds per LLM request
+
+# Custom database (optional): leave db_host empty to keep the fass-db
+# pgvector container setup.sh starts. With db_host set the db section is
+# written into the config folder's config.json and the stack restarts.
+#db_host: 192.168.0.5
+#db_port: 5432
+#db_user: ffmpeg
+#db_password: secret
+#db_name: ffmpeg_assisstant
+
+# ============================================================================
+# mode: dockerless  (runs scripts/install_cli.sh; Linux x86_64, no admin)
+# ============================================================================
+prefix: ~/.local/share/fass       # the one install folder (or --prefix DIR)
+#offline: /srv/mirrors/fass-cli   # dir with the 3 pinned files = no network
+add_path: false                   # true = append the PATH line to ~/.bashrc
+no_ui: false                      # true = CLI only (skip fastapi/uvicorn)
+# llm_url / llm_model / llm_api_key / llm_timeout above are REUSED here:
+# they are written into <prefix>/.fass-config.json (provider/host/port form)
