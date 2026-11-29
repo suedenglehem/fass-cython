@@ -18,7 +18,11 @@
 #   * the stamp is written only when absent (ON CONFLICT DO NOTHING) —
 #     a stamped-matching or un-stamped database passes, and an
 #     un-stamped one is stamped (fass stamps it the same way on first
-#     connect).
+#     connect);
+#   * this script provisions POSTGRES only: if the local fass config
+#     selects db.engine=sqlite the script says so and exits 0 — a
+#     sqlite deployment has no server to create (its data/fass.db is
+#     written by fass itself on first connect).
 #
 # Usage:
 #   scripts/create-db.sh                  # full: container (if needed) + role + db + tables + stamp
@@ -67,7 +71,11 @@ scripts/create-db.sh — offline creation of the fass database
   --major MAJOR           explicit major-version stamp (e.g. 1.618033)
 
 Environment: FASS_DB_CONTAINER, FASS_DB_NAME, FASS_DB_USER,
-             FASS_DB_PASSWORD, FASS_DB_DIR, FASS_MAJOR_VERSION
+             FASS_DB_PASSWORD, FASS_DB_DIR, FASS_MAJOR_VERSION,
+             FASS_CONFIG (config.json path, same as the fass app)
+
+A deployment whose config sets db.engine=sqlite has nothing here to
+provision — the script detects it, explains, and exits 0.
 EOF
 }
 
@@ -80,6 +88,20 @@ while [[ $# -gt 0 ]]; do
     *) echo "create-db: unknown argument: $1" >&2; usage >&2; exit 2 ;;
   esac
 done
+
+# Engine guard — mirror the app's own config resolution ($FASS_CONFIG,
+# else ./.fass-config.json) and refuse to fabricate a postgres database
+# for a sqlite deployment. Not an error: nothing was wrong, there is
+# simply nothing for this script to do (data/fass.db is fass's own).
+CFG_PATH="${FASS_CONFIG:-$REPO_ROOT/.fass-config.json}"
+if [[ -f "$CFG_PATH" ]] \
+    && grep -Eq '"engine"[[:space:]]*:[[:space:]]*"sqlite"' "$CFG_PATH"; then
+  echo "create-db: the config at $CFG_PATH selects db.engine=sqlite —" \
+       "this script provisions PostgreSQL only. A sqlite deployment" \
+       "needs no database server: fass creates its data/fass.db itself" \
+       "on first connect. Nothing to do."
+  exit 0
+fi
 
 # psql <db> <sql args...> — as $DB_USER when that role exists, else as
 # postgres (always present in the pg image; local trust auth, so no

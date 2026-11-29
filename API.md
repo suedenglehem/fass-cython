@@ -899,7 +899,12 @@ up→down, silent recovery).
 The Config tab's **check connection** button: a fresh probe plus what is
 actually in the database — the tables present, the applied schema version,
 the database's major fass version (the stamp it was initialised with),
-and the registered worker count.
+and the registered worker count. With `db.engine=sqlite` the same probe
+answers against the file (`detail` then reads e.g.
+`"connected to sqlite data/fass.db"` — no host/port is ever contacted).
+A **dockerized** fass always uses postgres: a `db.engine=sqlite` config
+inside a container is refused here (`ok:false`, `detail` carrying exactly
+that reason) — the file is never opened (2026-11-29).
 
 ```json
 {"ok": true,
@@ -927,7 +932,9 @@ its status line and pops the mismatch up.
 `"ok"` (connected, compatible) | `"old"` / `"newer"` (version mismatch,
 refused — `detail` carries "old db version, do manual migration" /
 "new db version, do manual migration") | `"no-conn"` (unreachable or
-file-only).
+file-only — for `engine=sqlite` also the container policy refusal
+above). All three endpoints honour the engine: the empty-initialise,
+stamp and fail-open semantics are identical for the sqlite file.
 
 ```json
 {"ok": true, "status": "init",

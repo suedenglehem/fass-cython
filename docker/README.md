@@ -498,6 +498,12 @@ durations, the command used, the logs) and the worker registry.
   primary store; the database is a mirror. A dead `fass-db` costs a
   UI health warning (the same popup as a lost LLM) — never a blocked
   request or lost data.
+- **Postgres-only (2026-11-29):** a dockerized fass **always** runs
+  postgres. A `db.engine=sqlite` config inside a container is refused
+  at the connect point — **check connection** / **connect** and the
+  health warning answer with exactly that reason and no file is ever
+  opened (fix: set the engine back to `postgres` in `config.json`).
+  The sqlite engine is the native, no-Docker deployment's own.
 - **Schema versioning:** the bootstrap creates a `schema_version`
   table so future migrations can apply incrementally.
 - **Worker identity:** each fass docker instance registers a stable

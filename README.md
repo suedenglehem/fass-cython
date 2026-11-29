@@ -1539,7 +1539,31 @@ no server; the same schema and the same fail-open semantics as the
 docker postgres). `win-setup.ps1` seeds exactly that; the Config tab's
 **DB** engine select shows it and hides the server/auth fields. Never
 point the native deployment at a PostgreSQL server — there is no
-`fass-db` container to be found (user 2026-11-26).
+`fass-db` container to be found (user 2026-11-26). The rule is
+symmetric (2026-11-29): **a dockerized fass always runs postgres** — a
+`db.engine=sqlite` config inside a container is *refused* at the connect
+point, so **check connection** / **connect** / the health warning all
+answer with exactly that reason and the db is left untouched; edit
+`config.json` back to `postgres` to recover.
+
+**Which ffmpeg / ffprobe.** fass resolves the two tools it spawns in a
+fixed order (2026-11-29, `fass/binaries.py`): **`FASS_FFMPEG`** /
+**`FASS_FFPROBE`** in the environment (taken verbatim — PATH semantics
+keep their meaning, and a broken path fails honestly at spawn), then
+**the install folder** `$FASS_HOME/bin/<tool>` (`XDG_DATA_HOME`-aware,
+default `~/.local/share/fass/bin`; `%LOCALAPPDATA%\fass\bin` on
+Windows), then the bare name on **PATH** — so a dockerized fass (no
+env, no install folder) behaves exactly as always. The resolved tool
+is used at *every* spawn site (CLI `--execute`, the worker, Runs from
+the web UI, the preflight test run, VMAF/VCA, thumbnails, every
+ffprobe), and the replacement happens only at spawn time — displayed,
+validated and recorded commands stay the canonical `ffmpeg …` literal.
+The static Linux bundle of the fork — **ffmpeg + ffprobe + ffplay**
+plus the libvmaf models, released as a zip (`static-v*` on
+`suedenglehem/jrottenberg-ffmpeg-sm_75_120`) — unzips into the install
+folder's `bin/` so each tool sits beside the `lib/` it finds through
+its `$ORIGIN/lib` RUNPATH (glibc/libstdc++/libcuda stay dynamic by
+design; ffplay's SDL2 is bundled there too).
 
 **RAG, standalone.** The RAG service is `windows\rag-local.ps1` — the
 same compiled `rag.server` from the repo venv against the baked corpus,
