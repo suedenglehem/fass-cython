@@ -10,3 +10,4 @@ docker-data/
 .ladd
 __pycache__/
 *.pyc
+build-cli/
