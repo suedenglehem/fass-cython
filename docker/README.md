@@ -41,7 +41,7 @@ host folder ──(volume)──▶ /config   config.json (the Config tab reads/
   master rebuilt with CUDA sm_75…sm_120, libvmaf with CUDA, RIST and the
   VCA/vca_cuda filters — pulled
   automatically on first build; the main README's
-  [Docker deployment](../README.md#docker-deployment) section covers the
+  [Docker deployment](../Deployment.md#docker-deployment) section covers the
   supported card generations). When fass moves to a NEW base image, run
   `scripts/gen_ffmpeg_doc.sh <image>` from the repo root and commit the
   result — the page behind the RAG tab's **rag help** button
@@ -277,7 +277,7 @@ RIST rides the same UDP-port mapping — `rist://@host:5000` (`@` = a
 *listening* socket: fass is the receiver and must start FIRST, the camera
 connects after); operational details (reader never self-terminates, the
 sender's cosmetic teardown error) in the main README's [Docker
-deployment — RIST input/output](../README.md#docker-deployment) section.
+deployment — RIST input/output](../Deployment.md#docker-deployment) section.
 
 **Sending a stream** (fass → elsewhere): map e.g. `9000:9000/tcp` (srt) or
 `1935:1935/tcp` (rtmp); "stream it to `srt://host:9000/stream`" becomes

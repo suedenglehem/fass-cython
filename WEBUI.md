@@ -406,7 +406,7 @@ Sections, top to bottom:
   receiving a multicast group source (`udp://239.x.x.x:port`) at all.
   Linux sets the flag by default, so it stays green in bridge mode too;
   what makes the host's groups actually reachable is host network mode
-  + the host firewall — see [Multicast input/output](README.md#docker-deployment).
+  + the host firewall — see [Multicast input/output](Deployment.md#docker-deployment).
 - **Shaka player** (an advanced option — visible with **show more**
   on) — the settings of the Player tab's player
   (shaka-player, bundled locally — the page has no CDN dependencies).
@@ -446,7 +446,7 @@ Sections, top to bottom:
   a partial reservation (`FASS_GPU_PIN`) is still the setup.sh story.
   Card support:
   NVIDIA **Turing (sm_75) through Blackwell (sm_120)** — the full
-  generation list is in [Docker deployment](README.md#docker-deployment).
+  generation list is in [Docker deployment](Deployment.md#docker-deployment).
 - **VCA — video complexity analysis** (an advanced option — visible
   with **show more** on) — the options of the Files tab's right-click
   **vca** job: **compute** (`auto` = the CUDA filter on an sm_75+ GPU,
