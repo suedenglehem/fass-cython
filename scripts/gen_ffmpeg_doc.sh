@@ -8,13 +8,13 @@
 #
 #   scripts/gen_ffmpeg_doc.sh [IMAGE]
 #
-# IMAGE defaults to the current base (git-vca-cuda). The output lands in
+# IMAGE defaults to the current base (latest). The output lands in
 # fass/static/ffmpeg_full.html — package data, so it rides into the
 # image inside the wheel (the /static directory pattern).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-IMAGE="${1:-boris271142/ffmpeg-sm_75_120:git-vca-cuda}"
+IMAGE="${1:-boris271142/ffmpeg-sm_75_120:latest}"
 OUT="fass/static/ffmpeg_full.html"
 RAW="$(mktemp)"
 trap 'rm -f "$RAW" "$RAW.ver"' EXIT

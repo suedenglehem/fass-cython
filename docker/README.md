@@ -2,7 +2,7 @@
 
 The published image **`boris271142/fass`** (Docker Hub): fass packaged
 together with FFmpeg git master + NVIDIA hardware acceleration and
-the VCA/vca_cuda block-analysis filters (base `boris271142/ffmpeg-sm_75_120:git-vca-cuda`), plus the **`boris271142/fass-rag`**
+the VCA/vca_cuda block-analysis filters (base `boris271142/ffmpeg-sm_75_120:latest`), plus the **`boris271142/fass-rag`**
 retrieval image. The stack is four containers — `fass` (web UI + API,
 GPU), `fass-worker` (the Apply sidecar, same image), `fass-rag` (the
 lexical RAG retriever, see [RAG](#rag-default-service-m13)), and
@@ -37,7 +37,7 @@ host folder ──(volume)──▶ /config   config.json (the Config tab reads/
 
 - Docker (with the `nvidia` runtime: NVIDIA driver + `nvidia-container-toolkit`)
 - an NVIDIA GPU (for GPU encoding)
-- the base image `boris271142/ffmpeg-sm_75_120:git-vca-cuda` (FFmpeg git
+- the base image `boris271142/ffmpeg-sm_75_120:latest` (FFmpeg git
   master rebuilt with CUDA sm_75…sm_120, libvmaf with CUDA, RIST and the
   VCA/vca_cuda filters — pulled
   automatically on first build; the main README's

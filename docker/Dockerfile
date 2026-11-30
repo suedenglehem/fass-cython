@@ -2,7 +2,7 @@
 # The PUBLIC fass image: fully code-stripped, Cython-compiled.
 #
 # Base = the shipped runtime (FFmpeg git master from
-# boris271142/ffmpeg-sm_75_120:git-vca-cuda — vca + bit-exact vca_cuda,
+# boris271142/ffmpeg-sm_75_120:latest — vca + bit-exact vca_cuda,
 # RIST, CUDA libvmaf — plus tsduck + bento4 + the /opt/venv dependency
 # set), pinned to the previous release (v1.618033.e81825b). This layer
 # adds ONLY the compiled wheel; when the ffmpeg base itself changes
