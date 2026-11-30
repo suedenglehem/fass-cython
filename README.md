@@ -228,8 +228,8 @@ for a network endpoint. It exposes four tools — **generate**,
 CLI's `--json` prints, with bare filenames resolved against the
 deployment volumes.
 
-**Install (the `[mcp]` extra), the transports and every tool argument
-with its schema is its own page → [MCP.md](MCP.md).**
+**Install (the `[mcp]` extra), the transports, and every tool's
+arguments and schema — all on their own page → [MCP.md](MCP.md).**
 
 ## What it understands
 
