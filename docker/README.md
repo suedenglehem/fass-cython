@@ -689,7 +689,7 @@ up -d` brings it up together with fass (no profile, no overlay).
   every start, `http/play2/stream.m3u8` **live** in the Player tab while
   the run runs (stop = process-group kill; stopping it in the Player tab
   flips the FFmpeg tab's play2 toggle back). Full spec: the main README's
-  [play2](../README.md#play2--live-side-by-side-sbs-hls) section.
+  [play2](../WEBUI.md#play2--live-side-by-side-sbs-hls) section.
 - `GET /v1/streams` lists the playlists found under the output
   volume's `http/` subdir (`.m3u8` → kind `hls`, `.mpd` → kind `dash`),
   newest first, each with its full URL — built from the config's

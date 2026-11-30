@@ -462,88 +462,11 @@ command order, as a standalone analysis:
 
 ## play2 — live side-by-side (SBS) HLS
 
-The FFmpeg tab's **play2** button (next to **vmaf 1.0**) is a live
-visual comparison: the current **Input** file on the **left** (the
-source) and the current **Output** file on the **right** (the derived /
-transcoded clip), encoded in real time and played in the **Player**
-tab. Use it to eyeball a transcode against the original — desyncs,
-banding, deinterlace artifacts — while it is still happening.
-
-- **What you see** — two equal tiles (the bigger input's aspect),
-  each inside a 1 px frame (**input** = green, **output** = blue), a
-  20 px gap between the frames, an `input` / `output` label under each
-  tile, and the play position in seconds in the bottom bar (`12.34
-  s`) — all on a black 1920x1080 @ 60 canvas. Each clip is normalized
-  first: deinterlace (interlaced frames only), constant 60 fps, scaled
-  to the tile size, yuv420p — a drift between the two halves is
-  visible immediately.
-- **Encoding** — H.264 1920x1080 at 60 fps, GOP 20, CBR at the
-  **bitrate play2 (kbps)** Config-tab field (default 5 000 = the 5M
-  reference; the buffer is auto 2×) + AAC-LC 128 k/48 kHz, 2 s
-  MPEG-TS segments in an **event** playlist (every segment is kept, so
-  the Player can rewind through the whole comparison). A GPU
-  deployment takes the GPU path only when the FULL nvidia pipeline is
-  available (`gpu.enabled` + `h264_nvenc` + the CUDA filters
-  `yadif_cuda`/`scale_cuda`/`overlay_cuda` — an encoder alone is not
-  enough); anything else takes the CPU path — `bwdif` + `libx264` —
-  and the run notes it. Native Windows takes the GPU path when its
-  bundled ffmpeg carries the CUDA filters (the `fdk-cuda75-ptx` build
-  does, since 2026-11-26 — the endpoint probes the very ffmpeg on PATH
-  the .ps1 twins invoke, so pick and run can never diverge); an older
-  or foreign build falls back to the CPU twin with an honest note.
-  Audio is the source clip's (the
-  left one).
-- **The scripts own the presentation** — the pipeline and the encoding
-  are scripts, not code: two bash scripts baked into the image
-  (`/opt/play2/sbs_hls_cpu.sh`, `/opt/play2/sbs_hls_nvidia.sh`) plus
-  **PowerShell twins for native Windows** (`sbs_hls_cpu.ps1`,
-  `sbs_hls_nvidia.ps1` — the GPU one is a full CUDA filtergraph:
-  `hwupload_cuda` + `yadif_cuda` + `scale_cuda` + two `overlay_cuda` +
-  `h264_nvenc`), because bash cannot be assumed there (a user's box may
-  have no Git,
-  and the WSL `bash` in System32 runs scripts in a Linux that never
-  sees `H:\`). fass picks launcher + script per platform and only
-  hands them absolute paths and env (`LOOP=1`, plus `VBIT` / `VBUF`
-  from the bitrate field). Tweak titles, overlays or the encode by
-  editing the scripts in `tests/double_view/` (the .ps1 must keep the
-  .sh's pixel math and env contract) and rebuilding the image — fass
-  never rewrites the pipeline.
-- **It runs until stopped** — fass passes `LOOP=1` (`-stream_loop -1`
-  on both inputs), so the comparison loops forever instead of dying
-  after one pass; it is a live stream, not a file to finish.
-- **The button tracks the real run** — play2 ↔ **Stop** (danger): a
-  1.5 s poll of the run record flips the label back on its own
-  whenever the run goes terminal, no matter where the stop came from —
-  the button, the Player tab's stop, the Runs tab, a crash, or the run
-  record vanishing. Re-entering the FFmpeg tab re-syncs it.
-- **Where it lands** — a fixed stream tree `{output}/http/play2/`
-  (wiped and recreated on every start), playlist
-  `http/play2/stream.m3u8`, listed by `GET /v1/streams` and **live**
-  in the Player tab's streams table while the run runs. On start the
-  UI jumps to the Player tab and auto-plays once the first playlist
-  lands.
-- **Stop** — the ordinary run stop: the script and its child ffmpeg
-  share one process group (POSIX) / process tree (Windows), so
-  stopping the run kills both.
-- **Gates** — bare filenames in BOTH fields (the vmaf 1.0 gate); 404 a
-  file missing from its volume, 422 a non-video name, 409 a second
-  play2 while one already plays, 503 with execution disabled or the
-  script missing from the deployment.
-
-The API is `POST /v1/streams/play2` (bare names, like `/v1/vmaf`):
-
-```bash
-curl -s http://127.0.0.1:8000/v1/streams/play2 \
-  -H 'content-type: application/json' -d '{
-    "input": "10_input1.ts",
-    "output": "trans_720p.ts"
-  }'
-# → {"run_id": "…", "playlist": "http/play2/stream.m3u8",
-#    "url": "http://127.0.0.1:3011/http/play2/stream.m3u8",
-#    "encoder": "h264_nvenc"}
-```
-
-Stop it with the ordinary `POST /v1/runs/{run_id}/stop`.
+The FFmpeg tab's **play2** button — a live side-by-side (source left,
+derived clip right) encoded as a live HLS feed and watched in the
+Player tab, with its scripts, ports and tuning — is documented with
+the UI →
+**[WEBUI.md → play2](WEBUI.md#play2--live-side-by-side-sbs-hls)**.
 
 ## Deployment
 
