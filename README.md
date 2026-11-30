@@ -459,7 +459,9 @@ the Info tab renders the **E**-over-**h** chart. The API is
 routing rules and full response shape; the standing rule: a file at or
 under `vca.cpu_max_s` seconds (default 60) always runs the CPU filter.
 The `vca` config section holds the filter options (block size and
-friends).
+friends). Filter sources and builds:
+[VCA-FFmpeg](https://github.com/cd-athena/VCA-FFmpeg) ·
+[vca-cython](https://github.com/suedenglehem/vca-cython).
 
 ## play2 — live side-by-side (SBS) HLS
 
