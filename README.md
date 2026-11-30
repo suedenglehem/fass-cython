@@ -443,6 +443,24 @@ command order, as a standalone analysis:
   is skipped for that pad and the run notes it (frames compare in
   arrival order)
 
+## VCA — video complexity analysis
+
+Where VMAF asks "how faithful is the output", **VCA** (Video Complexity
+Analysis — [ACM MM '26](https://dl.acm.org/doi/epdf/10.1145/3767308.3834752))
+asks "how hard is this material to encode": per-frame **E** (DCT energy —
+spatial detail) and **h** (mean |dL| over consecutive frames — temporal
+activity). The FFmpeg fass ships is our own build (`…:git-vca-cuda`) with
+the two filters added by
+[VCA-FFmpeg](https://github.com/cd-athena/VCA-FFmpeg): **`vca`** (CPU)
+and **`vca_cuda`** (GPU, sm_75+) — **bit-exact** (the analysis CSVs are
+identical on both paths). The Files tab's **vca** right-click runs it;
+the Info tab renders the **E**-over-**h** chart. The API is
+`POST /v1/vca` (202 + job id, then poll) — `doc/API.md` carries the
+routing rules and full response shape; the standing rule: a file at or
+under `vca.cpu_max_s` seconds (default 60) always runs the CPU filter.
+The `vca` config section holds the filter options (block size and
+friends).
+
 ## play2 — live side-by-side (SBS) HLS
 
 The FFmpeg tab's **play2** button — a live side-by-side (source left,
