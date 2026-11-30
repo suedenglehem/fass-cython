@@ -18,23 +18,27 @@ instruction ──> NLU (rules | llm) ──> EditPlan (strict schema)
                 render_posix (shlex.join) — display/copy only
 ```
 
-**Linux deployment, native Windows deployment.** The Docker stack (the
+**Linux/Win deployment, native/docker.** The Docker stack (the
 primary deployment) uses the NVIDIA runtime for the GPU path and
 installs via `setup.sh` (Linux only). **`install.sh` is the one front
 door for both deployments**: it asks which one you want — or takes every
 setting from a file with `--config FILE` (all keys documented in
-`install.yaml.example`) — and runs the right installer. The
-**dockerless** option is Linux without Docker and without admin
+`install.yaml.example`) — and runs the right installer.
+
+The **dockerless** option is Linux without Docker and without admin
 rights: a self-contained CLI — its own Python, the static FFmpeg
 release, sqlite — dropped entirely inside your user folder (Quick start
-below; full details under **Dockerless CLI installer**). There is also a **native Windows
-10 deployment** — no Docker, no WSL — with bundled FFmpeg 9.1-full +
+below; full details under **Dockerless CLI installer**).
+
+There is also a **native Windows 10 deployment** — no Docker, no WSL — with bundled FFmpeg 9.1-full +
 TSDuck, set up by `windows\win-setup.ps1` and served by
 `windows\serve.ps1`; see [Windows deployment](doc/Deployment.md#windows-deployment).
-macOS is not supported.
+
+macOS is not supported (but if sponsor wants to buy me a mac, why not ;-).
 
 ## Quick start
 
+Linux: clone and run setup.sh or try a cli:
 ```bash
 python3 -m venv .venv
 ./.venv/bin/python -m pip install -e ".[api]"     # add ,dev for tests,
@@ -49,9 +53,8 @@ python3 -m venv .venv
 ./.venv/bin/python -m fass serve                  # web UI + JSON API on :8000
 ```
 
-On Windows, the two steps above are `windows\win-setup.ps1` (venv +
-install + bundled binaries) and `windows\serve.ps1` (the service) — see
-[Windows deployment](doc/Deployment.md#windows-deployment).
+On Windows, clone https://github.com/suedenglehem/fass-win-cython and run setup.cmd
+[win deployment](doc/Deployment.md#windows-deployment).
 
 **Linux, no Docker, no admin rights** — the dockerless CLI installer is
 two commands and needs nothing preinstalled (no python, no ffmpeg, no
@@ -61,26 +64,6 @@ root; everything lands under `~/.local/share/fass`):
 curl -fsSL https://github.com/suedenglehem/jrottenberg-ffmpeg-sm_75_120/releases/latest/download/install_cli.sh -o install_cli.sh
 bash install_cli.sh
 ```
-
-It fetches three sha-pinned pieces — a standalone CPython 3.12, the
-static ffmpeg/ffprobe/ffplay release (found automatically through
-`FASS_HOME`, no PATH edits), and the fass wheel plus every dependency
-installed fully **offline** — writes a sqlite-backed `.fass-config.json`
-and a `bin/fass` entry point, then smoke-tests the whole chain. After it:
-`fass env`, `fass serve --port 8000`, or
-`fass "<instruction>" clip.mp4 -o out.mp4 --execute`. Re-run it anytime
-with `--offline DIR` (no network), `--prefix DIR`, `--add-path`. See
-**Dockerless CLI installer (no admin rights)** below. In a fass-cython
-checkout, `./install.sh` is the unified front door for BOTH deployments
-(docker included): run without arguments for an interview, or give it
-`--config install.yaml` (all settings in one file, see
-`install.yaml.example`) for zero questions — docker mode then maps the
-file onto `setup.sh` flags, dockerless mode onto `install_cli.sh` + the
-LLM config section.
-
-Every request returns one of four structured outcomes — `ready`,
-`needs_clarification`, `unsupported`, `error`. Ambiguity is a first-class
-answer, never a silent partial plan.
 
 ## What it understands
 
