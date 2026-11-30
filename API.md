@@ -16,7 +16,8 @@ sidecars reach it on `http://fass:8000`).
   runs).
 - **Execution is off unless enabled.** `POST /v1/runs` only works with
   `FASS_ALLOW_EXECUTE=1` (the docker image sets it; a bare `fass serve` does
-  not). Generation, file listing, config, … always work.
+  not — without it the POST answers **403**). Generation, file listing,
+  config, … always work.
 - **No authentication by default; an optional API key can lock the
   control API, and an API/MCP master switch can take it down.** Out of
   the box, every `/v1/*` endpoint — including the ones that execute
@@ -174,8 +175,8 @@ Liveness probe (the docker healthcheck). → `{"ok": true}`
 ### `GET /v1/env`
 
 Build info + the probe of the ffmpeg this process uses: version/build string,
-fass version, which encoders/filters/bitstream-filters of the registry are
-present in *this* build (CPU, GPU `*_gpu`, QSV `*_qsv` variants), whether
+fass version, registry version, which encoders/filters/bitstream-filters of
+the registry are present in *this* build (CPU, GPU `*_gpu`, QSV `*_qsv` variants), whether
 execution is enabled, the saved GPU config, and the multicast startup check.
 
 ```sh
@@ -229,6 +230,7 @@ Body fields:
 | `assets` | asset id → path or stream URL (`http(s)://`, `rtmp(s)://`, `rtsp(s)://`, `srt://`, `rist://`, `udp://`, `rtp://`, `tcp://`); may be a string or `{"path": …, "kind": …}` (kind needed for extensionless stream URLs); `-i <file>` values name files of the input folder. **Must include `main`** (the input video), unless `output_filename` is set — an empty input then describes media generated from nothing (a lavfi test pattern), carried to the adapters as the fact 'input file is not set'. `watermark` must name an **image** (`.png` `.jpg` `.jpeg` `.webp` `.gif` `.bmp`) — any other kind is a `422`. For quality comparisons `main` is the reference and the distorted clip is auto-detected in the output folder (bind `distorted` to name it explicitly) |
 | `output_filename` | output filename, or a stream URL to send the output to; `/input/…` writes into the input folder (chained processing); a relative name with `/` is an output subfolder |
 | `adapter` | `auto` (default) / `rules` / `llm` |
+| `target_shell` | accepts only `"posix"` — the `command` rendering is derived from the argv array, never parsed back |
 | `preflight` | `true` = also run the preflight check after generation |
 | `verbose` | `true` = runs use `-loglevel verbose`, log goes to `{output}/log/` |
 | `generation_id` | client-chosen id; while the request is in flight you can `POST /v1/commands/cancel` with it and poll `GET /v1/commands/progress` |
@@ -459,6 +461,58 @@ curl -s -X POST http://localhost:8000/v1/vmaf \
 The score is kept in the scores volume as `<uuid4>.json` and appended to
 `master.txt`; a scores remote mapping gets both files after every score
 (best-effort).
+
+**Chain selection and provenance** — probing picks the filter chain
+automatically from an 8-branch matrix over interlace × size (yadif
+deinterlace on whichever side is interlaced, the distorted scaled to the
+reference's size, fps resampled to match); the branch lands in the result's
+`branch` / `branch_label`, every decision appears in `steps` (which file was
+deinterlaced, what was resized to what, the fps resample, the duration
+truncation, the GPU vs CPU path and which card, the model), and scoring
+always uses `eof_action=pass` at the truncation. `command` is the exact
+ffmpeg command that produced the score — scoring is a sensitive domain, the
+response never lets a number stand without its provenance. The `pooled`
+stats are `mean` / `min` / `max` / `harmonic_mean`.
+
+**`gpu_path`** — which stage produced the score: `"score"` (the whole chain
+on the GPU — decode, scaling and the VMAF computation itself via
+`libvmaf_cuda`; needs a build with that filter and no fps resample — by far
+the fastest on long files), `"full"` (GPU decode + scale/deinterlace, then
+`hwdownload` and libvmaf on the CPU), `"decode_accel"` (GPU decode only, all
+filters on the CPU) or `"none"` on a CPU run.
+
+**The GPU switches are a hard gate** — vmaf touches the GPU only when
+**both** Config-tab switches are on: *GPU and nvenc enabled* (`gpu.enabled`)
+**and** *compute vmaf using gpu* (`gpu.vmaf_gpu`). A card merely being
+visible is **not** permission — it may be busy with the LLM or a running
+encode. Either switch off: `mode: "auto"` scores on the CPU (`steps` says
+why) and a pinned `"gpu"` fails naming the missing switch instead of
+silently taking the card. Both on: `"auto"` jobs route to the GPU-scoring
+chain as if `"gpu"` had been sent; explicit `"cpu"` / `"gpu"` pass through;
+a build without `libvmaf_cuda` takes the previous GPU paths and says so in
+`steps`.
+
+**The model is picked automatically** — the reference's height chooses the
+scoring model: taller than 1440p → the 4K-calibrated `vmaf_4k_v0.6.1`, at
+or below 1440p → the 1080p-calibrated `vmaf_v0.6.1`; the choice is reported
+in `model` and in `steps`. The 4K model must be loadable in the build —
+`FASS_VMAF_MODEL_4K` (a full path), a `vmaf_4k_v0.6.1.pkl`/`.json` under
+`FASS_VMAF_MODEL_DIR`, or the libvmaf built-in registry — and the static
+image build does not bundle it, so a taller-than-1440p reference is a
+**400** until the model file is provided (the above-4K **409** above is the
+proposal to score at 4K-fit dimensions with it; without the model that same
+request is a plain 400, "scale the input to 4K first").
+
+```sh
+# pinned to the GPU — gpu_path / steps / command show exactly where the
+# compute went (libvmaf_cuda chain on a CUDA-libvmaf build):
+curl -s -X POST http://localhost:8000/v1/vmaf \
+  -H 'content-type: application/json' \
+  -d '{"reference": "input.mp4", "distorted": "dist_720p.mp4", "mode": "gpu"}'
+# → … "mode": "gpu", "gpu_path": "score",
+#    "steps": […, "path: GPU score (decode, scaling and the VMAF computation
+#       itself on NVIDIA GeForce RTX 3080 Ti — libvmaf_cuda)", …] …
+```
 
 ### `GET /v1/vmaf/{job_id}`
 
@@ -904,7 +958,12 @@ answers against the file (`detail` then reads e.g.
 `"connected to sqlite data/fass.db"` — no host/port is ever contacted).
 A **dockerized** fass always uses postgres: a `db.engine=sqlite` config
 inside a container is refused here (`ok:false`, `detail` carrying exactly
-that reason) — the file is never opened (2026-11-29).
+that reason) — the file is never opened (2026-11-29). The psycopg2 driver
+is **optional at import** (2026-11-29): a native install shipped without
+it works fully with `engine=sqlite`, and an `engine=postgres` config then
+reports the honest fail-open detail (`psycopg2 not installed —
+engine=postgres needs it …`) — `import fass.db` never fails for the
+missing driver.
 
 ```json
 {"ok": true,

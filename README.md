@@ -197,275 +197,26 @@ fass examples                               # supported-feature summary + exampl
 
 `fass serve` is a JSON API (FastAPI) at `http://<host>:8000`, and the
 web UI is just one of its clients — every tab feature works with curl.
-Every domain outcome is a structured **200** with a
-`status` — `ready`, `needs_clarification`, `unsupported`, `error`
-(`cancelled` when an in-flight generation is aborted); 4xx is reserved
-for malformed requests. There is **no authentication by default** —
-anyone who can reach port 8000 can generate commands, execute them and
-rewrite the deployment config — but the Config tab's **API key**
-section (before Appearance) carries two switches: the **API/MCP**
-master ticker — off, every `/v1/*` call answers 404 (API-absent: the
-API looks unmapped, not locked) and `fass mcp` refuses to start — and
-the **enable api key** ticker — on, every `/v1/*` call must carry
+Every domain outcome is a structured **200** with a `status` — `ready`,
+`needs_clarification`, `unsupported`, `error` (`cancelled` when an
+in-flight generation is aborted); 4xx is reserved for malformed
+requests. There is **no authentication by default** — anyone who can
+reach port 8000 can generate commands, execute them and rewrite the
+deployment config. The Config tab's **API key** section carries the
+two switches: the **API/MCP** master ticker — off, every `/v1/*` call
+answers 404 (API-absent) and `fass mcp` refuses to start — and the
+**enable api key** ticker — on, every `/v1/*` call must carry
 `Authorization: Bearer <key>` (the key is at least 16 characters) or
 gets 401, while the page, `/static`, `/media` and `/keys` routes stay
-open for the player. Either way, run fass on a trusted network or
-behind an authenticating proxy. Execution itself stays off without
-`FASS_ALLOW_EXECUTE=1` (the docker image sets it).
+open for the player. Execution itself stays off without
+`FASS_ALLOW_EXECUTE=1` (the docker image sets it). Either way, run
+fass on a trusted network or behind an authenticating proxy.
 
-The five most-used groups are below; the **complete endpoint
-reference** — all routes, request fields, responses and curl examples —
-is in [API.md](API.md).
-
-**1 · Generate** — `POST /v1/commands` plans the edit. On `ready`,
-`arguments` is the argv array and `command` its POSIX rendering — the
-same JSON the CLI prints with `--json`:
-
-```bash
-curl -s http://127.0.0.1:8000/v1/commands \
-  -H 'content-type: application/json' -d '{
-    "instruction": "resize to 1280x720 using the gpu",
-    "assets": {"main": "10_input1.ts"},
-    "output_filename": "gpu_720p.mp4",
-    "adapter": "rules"
-  }'
-# → {"status": "ready",
-#    "arguments": ["ffmpeg", "-y", "-hide_banner", "-loglevel", "info",
-#                  "-i", "/input/10_input1.ts",
-#                  "-vf", "format=yuv420p,hwupload_cuda,scale_cuda=w=1280:h=720,hwdownload,format=yuv420p",
-#                  "-map", "0:v:0", "-map", "0:a?",
-#                  "-c:v", "libx264", "-crf", "23", "-pix_fmt", "yuv420p",
-#                  "-c:a", "libfdk_aac", "-b:a", "160k", "-movflags", "+faststart",
-#                  "/output/gpu_720p.mp4"],
-#    "command": "ffmpeg -y -hide_banner … gpu_720p.mp4",
-#    "plan": {…}, "summary": […], "defaults": […], "warnings": […]}
-```
-
-`assets` is a **map of id → path/URL** and must include `main` (the
-input video) — unless `output_filename` is set: an empty input is then
-legitimate (the instruction may describe media generated from nothing —
-'generate video using lavfi…' — and reaches the generator as the stated
-fact 'input file is not set'); extra ids bind further inputs (a value
-may be `"kind:path"` to pin the kind). `target_shell` takes only `"posix"` —
-the rendering is derived from argv, never parsed back. `preflight:
-true` checks the local FFmpeg build before planning; `generation_id`
-makes an in-flight generation cancellable (`POST /v1/commands/cancel`);
-`previous_plan` revises an existing plan.
-
-**2 · Execute** — `POST /v1/runs` runs the ready argv — on deployments
-with execution enabled only (the docker image sets it; elsewhere 403).
-Post the **array**, never a shell string; a multi-pass plan posts
-`steps` (each pass's argv, final pass last), `serve_http: true`
-http-serves a generated HLS playlist for the Player tab:
-
-```bash
-curl -s http://127.0.0.1:8000/v1/runs \
-  -H 'content-type: application/json' -d '{
-    "arguments": [ …the ready response's "arguments"… ],
-    "instruction": "resize to 1280x720 using the gpu"
-  }'
-# → {"run": {"id": "…", "status": "running",
-#            "output": "…", "http": false, …}}
-```
-
-`GET /v1/runs/{id}` polls the run, `GET /v1/runs/{id}/log` its log,
-`POST /v1/runs/{id}/stop` stops it.
-
-**3 · List player streams** — `GET /v1/streams` — the HLS / DASH
-playlists currently served from the output volume's `http/` tree
-(`serve_http` runs, the Files tab's hls play), each with a playable
-`url`:
-
-```bash
-curl -s http://127.0.0.1:8000/v1/streams
-# → {"streams": [{"name": "titan.m3u8", "kind": "hls",
-#                 "path": "http/shotrun/titan.m3u8",
-#                 "url": "http://127.0.0.1:3011/http/shotrun/titan.m3u8",
-#                 "size": 244, "live": false, …}],
-#    "http_base_url": "http://127.0.0.1:3011",
-#    "total_size": 1138584, "file_count": 6}
-```
-
-**4 · Build info** — `GET /v1/env` — the FFmpeg build fass validates
-against: fass version, build info, registry version, and the presence
-of every encoder, filter and bitstream filter the registry references
-— what a `preflight: true` generation checks:
-
-```bash
-curl -s http://127.0.0.1:8000/v1/env
-# → {"available": true, "version": "v1.618033.6638fa2",
-#    "registry_version": "2.12.0",
-#    "encoders": {"video:libx264": {"encoder": "libx264", "present": true}, …},
-#    "filters": {"scale_cuda": {"present": true}, …}, …}
-```
-
-**5 · Pointwise VMAF scoring** — `POST /v1/vmaf` scores `distorted`
-against `reference` frame by frame — the FFmpeg tab's "vmaf 1.0" button
-as an API. Both fields are **bare filenames** resolved against the
-volumes (reference: input → output; distorted: output → input); the
-reference is the ground truth. Probing picks the filter chain
-automatically — an 8-branch matrix over interlace × size (yadif
-deinterlace on whichever side is interlaced, distorted scaled to the
-reference's size, fps matched) — and `mode` routes the compute:
-`"auto"` (default: GPU first, CPU fallback), `"cpu"` or `"gpu"`
-(pinned; a pinned `gpu` with no GPU is a 502). Durations are
-independent: with a >1 s difference the first call answers **409** with
-the advisory and scoring over the shorter file proceeds only after a
-re-post with `"confirm": true` (the run itself always uses
-`eof_action=pass`):
-
-```bash
-curl -s http://127.0.0.1:8000/v1/vmaf \
-  -H 'content-type: application/json' -d '{
-    "reference": "input.mp4",
-    "distorted": "dist_720p.mp4"
-  }'
-# → 409 {"detail": "dist_720p.mp4 is 8.0 s, input.mp4 10.0 s — VMAF
-#     would be computed over the shorter file (8.0 s). Confirm to
-#     continue."}
-curl -s http://127.0.0.1:8000/v1/vmaf \
-  -H 'content-type: application/json' -d '{
-    "reference": "input.mp4",
-    "distorted": "dist_720p.mp4",
-    "mode": "auto",
-    "confirm": true
-  }'
-# → {"status": "ok",
-#    "id": "8f2c1ab0-…", "score_file": "8f2c1ab0-….json",
-#    "reference": "input.mp4", "distorted": "dist_720p.mp4",
-#    "mode": "gpu", "gpu_path": "full",
-#    "branch": "c2",
-#    "branch_label": "reference progressive, distorted progressive, different sizes",
-#    "model": "vmaf_v0.6.1",
-#    "steps": ["reference: input.mp4 — unchanged (progressive, 1920x1080, 30fps)",
-#              "distorted: dist_720p.mp4 — resized 1280x720 -> 1920x1080 (bicubic)",
-#              "duration: computed over the shorter file (8.0 s of 10.0 s)",
-#              "path: GPU full (scale_cuda on NVIDIA GeForce RTX 3080 Ti, libvmaf on CPU)",
-#              "model: vmaf_v0.6.1 — 1080p-calibrated"],
-#    "command": "ffmpeg -hwaccel cuda -hwaccel_output_format cuda \
-#      -i /input/dist_720p.mp4 -i /input/input.mp4 \
-#      -filter_complex '[0:v]scale_cuda=1920:1080:interp_algo=bicubic:format=yuv420p,hwdownload,setpts=PTS-STARTPTS[dd];[1:v]setpts=PTS-STARTPTS[rd];[dd][rd]libvmaf=model=…:log_fmt=json:log_path=…:eof_action=pass' \
-#      -f null -",
-#    "durations": {"reference": 10.0, "distorted": 8.0},
-#    "frames": 240,
-#    "pooled": {"mean": 87.93, "min": 52.1, "max": 99.4,
-#               "harmonic_mean": 84.2},
-#    "elapsed": 18.4,
-#    "json": {"model": "…", "frames": [{"frame_num": 0, "vmaf": 87.91}, …]}}
-```
-
-**The same request on CPU and on GPU** — pin `mode` to see exactly where
-the compute goes:
-
-```bash
-# CPU — decode, scaling/deinterlace and the VMAF computation all on the CPU
-curl -s http://127.0.0.1:8000/v1/vmaf \
-  -H 'content-type: application/json' -d '{
-    "reference": "input.mp4",
-    "distorted": "dist_720p.mp4",
-    "mode": "cpu"
-  }'
-# → … "mode": "cpu", "gpu_path": "none",
-#    "steps": […, "path: CPU (all filters + libvmaf on CPU)", …],
-#    "command": "ffmpeg -i /output/dist_720p.mp4 -i /input/input.mp4 \
-#      -filter_complex '[0:v]scale=1920:1080:flags=bicubic,setpts=PTS-STARTPTS[dd];[1:v]setpts=PTS-STARTPTS[rd];[dd][rd]libvmaf=model=version=vmaf_v0.6.1:log_fmt=json:log_path=…:eof_action=pass' \
-#      -f null -"
-
-# GPU — decode on the GPU; on a build with libvmaf_cuda (the CUDA libvmaf
-# rebuild) the VMAF computation itself runs on the GPU too. Requires BOTH
-# Config-tab switches on (gpu.enabled + gpu.vmaf_gpu) — else refused:
-curl -s http://127.0.0.1:8000/v1/vmaf \
-  -H 'content-type: application/json' -d '{
-    "reference": "input.mp4",
-    "distorted": "dist_720p.mp4",
-    "mode": "gpu"
-  }'
-# → … "mode": "gpu", "gpu_path": "score",
-#    "steps": […, "path: GPU score (decode, scaling and the VMAF computation
-#       itself on NVIDIA GeForce RTX 3080 Ti — libvmaf_cuda)", …],
-#    "command": "ffmpeg -hwaccel cuda -hwaccel_output_format cuda \
-#      -i /output/dist_720p.mp4 -hwaccel cuda -hwaccel_output_format cuda \
-#      -i /input/input.mp4 \
-#      -filter_complex '[0:v]scale_cuda=1920:1080:interp_algo=bicubic:format=yuv420p,setpts=PTS-STARTPTS[dd];[1:v]scale_cuda=1920:1080:interp_algo=bicubic:format=yuv420p,setpts=PTS-STARTPTS[rd];[dd][rd]libvmaf_cuda=model=version=vmaf_v0.6.1:log_fmt=json:log_path=…:eof_action=pass' \
-#      -f null -"
-```
-
-- **`gpu_path`** — which stage produced the score: `"score"` (the whole
-  chain on the GPU — decode, scaling and the VMAF computation itself;
-  needs a build with the `libvmaf_cuda` filter and no fps resample — by
-  far the fastest on long files), `"full"` (GPU decode +
-  scale/deinterlace, then `hwdownload` and libvmaf on the CPU),
-  `"decode_accel"` (GPU decode only, all filters on the CPU) or `"none"`
-  on a CPU run.
-- **The GPU switches are a hard gate** (user 2026-11-26) — vmaf touches
-  the GPU only when **both** Config-tab switches are on: *GPU and nvenc
-  enabled* (`gpu.enabled`) **and** *compute vmaf using gpu*
-  (`gpu.vmaf_gpu`). A card merely being visible is **not** permission —
-  it may be busy with the LLM or a running encode. Either switch off:
-  `mode: "auto"` scores on the CPU (the `steps` say why), and a pinned
-  `"mode": "gpu"` fails with the switch named instead of silently
-  taking the card. Both on: `mode: "auto"` jobs route to the
-  GPU-scoring chain — as if `"mode": "gpu"` had been sent — and an
-  explicit `"cpu"` or `"gpu"` passes through. Without the
-  `libvmaf_cuda` filter the jobs take the previous GPU paths and say
-  so in `steps`.
-
-- **Transparency** — `command` is the exact ffmpeg command that produced
-  the score and `steps` names every extra step taken (which file was
-  deinterlaced, what was resized to what, the fps resample, the duration
-  truncation, GPU vs CPU and which card, the model). Scoring is a
-  sensitive domain — the response never lets a number stand without its
-  provenance.
-- **The score is kept** — the libvmaf JSON document is stored in the
-  scores volume (Config → Volumes → `/scores`) as `<uuid4>.json`, and
-  `<timestamp> <uuid> <reference> <distorted>` is appended to
-  `master.txt`; the scores remote mapping (SMB/S3/WebDAV) receives both
-  files after every score, best-effort.
-- **The model is picked automatically** — the reference's height chooses
-  the scoring model: anything taller than 1440p (i.e. 4K/2160p references
-  and up) automatically gets the 4K-calibrated `vmaf_4k_v0.6.1`,
-  everything at or below 1440p the 1080p-calibrated `vmaf_v0.6.1`. The
-  choice is reported in `model` and in `steps` (`"model: …
-  (4K-calibrated)"`). The 4K model must be loadable in the build —
-  `FASS_VMAF_MODEL_4K` (a full path), a `vmaf_4k_v0.6.1.pkl`/`.json` in
-  `FASS_VMAF_MODEL_DIR`, or the libvmaf built-in registry — and the
-  static image build doesn't bundle it, so a taller-than-1440p reference
-  is a 400 until the model file is provided.
-- **>4K reference** — the reference above 3840 px triggers a second
-  409 proposing to score at 4K-fit dimensions with the 4K model
-  (`vmaf_4k_v0.6.1`, when the image ships it); without the 4K model the
-  same request is a plain 400 ("scale the input to 4K first").
-**6 · Video complexity (VCA)** — `POST /v1/vca` runs the fork's per-frame
-complexity filter (`vca` on the CPU, `vca_cuda` on an sm_75+ GPU) over
-one file of either volume and answers **202** + a job id; the source is
-read in place (no remux). The filter and its options come from the
-config `vca` section, and `mode` (`"config"` default = follow the
-config; `auto` / `cpu` / `gpu` override) routes the compute — with
-Dede's hard rule: a file at or under `vca.cpu_max_s` seconds (default
-60) **always** runs on the CPU filter, even `"gpu"` (the job note says
-so); beyond it `auto` takes `vca_cuda` when an eligible GPU is visible
-and the build ships the filter, else the CPU with the reason in
-`notes`, and `"gpu"` is strict (a 502 without one). Poll
-`GET /v1/vca/{job_id}` while the job runs (`analyzing` carries the live
-"N frames, HH:MM:SS" progress + percent, like VMAF); the finished
-`result` carries the per-frame series stats **and** the full chart page
-(E above h, crosshair tooltips) the Info tab renders in its iframe:
-
-```bash
-curl -s -X POST http://127.0.0.1:8000/v1/vca \
-  -H 'content-type: application/json' \
-  -d '{"target": "input", "file": "movie.mp4", "mode": "auto"}'
-# → {"job_id": "9f2c1ab0d3e1", "target": "input", "file": "movie.mp4",
-#    "filter": "vca_cuda", "mode": "auto",
-#    "notes": [], "duration": 212.4}
-```
-
-- **Errors** — 400 bare-name/format problems, 404 file not in either
-  volume, 502 probe or ffmpeg failure (a pinned `gpu` with no card
-  names the missing GPU), 503 the output volume not mounted.
-
-The complete endpoint reference (all 65 routes, request fields,
-responses and curl examples) is in [API.md](API.md).
+The **complete endpoint reference** — all routes, request fields,
+responses and curl examples (generate + cancel/progress, runs,
+streams, VMAF, vviz, VCA, media info, files, presets, RAG, config &
+self-management, volumes, encryption keys, run logs, the UI's own
+routes, database) — is in [API.md](API.md).
 
 ## MCP — fass as a tool for agents
 
@@ -714,7 +465,7 @@ command order, as a standalone analysis:
   result against the reference)
 - **Pointwise VMAF** — for frame-by-frame VMAF with a kept score file,
   use `POST /v1/vmaf` (the FFmpeg tab's "vmaf 1.0" button; see
-  [HTTP API](#http-api)) instead: it deinterlaces/resizes to align the
+  [API.md](API.md)) instead: it deinterlaces/resizes to align the
   pair, scores over the shortest file and stores the JSON score in the
   scores volume with the exact command + steps that produced it
 - **Timeline alignment** — `setpts=PTS-STARTPTS` re-bases each input's

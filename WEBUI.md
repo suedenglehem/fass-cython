@@ -18,7 +18,7 @@ The workhorse: a natural-language request in, a validated command out.
   comparison ("compare … with psnr/ssim/vmaf", "how much quality loss
   against …"), the other fields switch meaning: **Input** becomes the
   *reference*, **Output** the *distorted* clip — nothing is written, the
-  score lands in the run log ([Quality comparison](#quality-comparison-vmaf--psnr--ssim)).
+  score lands in the run log ([Quality comparison](README.md#quality-comparison-vmaf--psnr--ssim)).
 - **Input video** — a file from the input folder, or a stream URL. The
   field accepts several `-i file` tokens typed straight in: the first is
   the main input, the rest become extra inputs (auto-typed from their
@@ -27,7 +27,7 @@ The workhorse: a natural-language request in, a validated command out.
     a *bare* name (no `/`) resolves to the **input volume**
     (`$FASS_INPUT_DIR`, `/input` inside the container); when it is not
     there but exists in the **output volume**, it resolves there — the
-    [comparison](#quality-comparison-vmaf--psnr--ssim) convention, a
+    [comparison](README.md#quality-comparison-vmaf--psnr--ssim) convention, a
     previous run's result (the distorted clip lives in `/output`). A
     relative name containing `/` is a *subfolder of the field's own
     volume* — `output/filename` typed here means
@@ -110,7 +110,7 @@ The workhorse: a natural-language request in, a validated command out.
 - **play2** — a live side-by-side comparison: the **Input** file on the
   left, the **Output** file on the right, encoded in real time and
   played in the **Player** tab
-  ([play2](#play2--live-side-by-side-sbs-hls)). Enabled with bare
+  ([play2](README.md#play2--live-side-by-side-sbs-hls)). Enabled with bare
   filenames in both fields (the vmaf 1.0 gate); while the stream runs
   the button is **Stop** (danger) and stops the run.
 - **Enter** — expert path, skips the NLU: prefills an editable
@@ -120,7 +120,7 @@ The workhorse: a natural-language request in, a validated command out.
   an *empty* instruction); the result opens in Info / Log.
 - **Batch mode** — a `*` in **Input video** turns Generate into a batch
   over every input file matching the pattern. The CLI equivalent is
-  `--batch` ([CLI](#cli)).
+  `--batch` ([CLI](README.md#cli)).
   - **Input pattern** — fnmatch over bare filenames, case-sensitive
     (`*` is any run, so `*.ts` is every `.ts`). Local and remote input
     volumes both match; the pattern must be a bare name — no `/` (the
@@ -203,8 +203,8 @@ plans test the first pass; timeout 120 s). The test run is
 *ready*; the verdict appears as a check row plus a warning ("preflight
 test run (informative): …"), and the user who runs the command gets
 the full error log. The CLI equivalent is `--preflight`
-([CLI](#cli)); the API field is `preflight: true`
-([HTTP API](#http-api)), and `GET /v1/env` lists exactly what the check
+([CLI](README.md#cli)); the API field is `preflight: true`
+([API.md](API.md)), and `GET /v1/env` lists exactly what the check
 inspects.
 
 ## Files tab — the volumes
@@ -272,7 +272,7 @@ Runs with *serve over http* land here as HLS / DASH playlists:
 - **play2** — the FFmpeg tab's play2 stream appears here at the fixed
   playlist `http/play2/stream.m3u8`, **live** while its run runs;
   stopping it here flips the FFmpeg tab's toggle back to play2
-  ([play2](#play2--live-side-by-side-sbs-hls));
+  ([play2](README.md#play2--live-side-by-side-sbs-hls));
 - playback uses the bundled **shaka-player** (v5.3.2, served from the
   app's own `/static/` — the page has no CDN dependencies): it plays
   both HLS and DASH from the `http/` tree, with a status line
@@ -406,7 +406,7 @@ Sections, top to bottom:
   receiving a multicast group source (`udp://239.x.x.x:port`) at all.
   Linux sets the flag by default, so it stays green in bridge mode too;
   what makes the host's groups actually reachable is host network mode
-  + the host firewall — see [Multicast input/output](#docker-deployment).
+  + the host firewall — see [Multicast input/output](README.md#docker-deployment).
 - **Shaka player** (an advanced option — visible with **show more**
   on) — the settings of the Player tab's player
   (shaka-player, bundled locally — the page has no CDN dependencies).
@@ -446,7 +446,7 @@ Sections, top to bottom:
   a partial reservation (`FASS_GPU_PIN`) is still the setup.sh story.
   Card support:
   NVIDIA **Turing (sm_75) through Blackwell (sm_120)** — the full
-  generation list is in [Docker deployment](#docker-deployment).
+  generation list is in [Docker deployment](README.md#docker-deployment).
 - **VCA — video complexity analysis** (an advanced option — visible
   with **show more** on) — the options of the Files tab's right-click
   **vca** job: **compute** (`auto` = the CUDA filter on an sm_75+ GPU,
@@ -465,7 +465,7 @@ Sections, top to bottom:
   see LLM provider.)
 - **API key** (an advanced option — visible with **show more** on) —
   the control API's two switches (see
-  [HTTP API](#http-api)): the **API/MCP** ticker (to the left of the key
+  [API.md](API.md)): the **API/MCP** ticker (to the left of the key
   field) is the **master switch** for the whole control API *and* the
   `fass mcp` server — off, every `/v1/*` call answers **404** (the API
   looks unmapped, not locked, for anything scanning it), `fass mcp`
