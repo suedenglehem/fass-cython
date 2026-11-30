@@ -502,5 +502,3 @@ Both deployment paths are documented on their own page →
 - output never overwrites the input; `-y` is emitted only when the
   Config tab's "output file already exists → overwrite it" option is
   on (default off — a standard warning is issued instead)
-
-Spec: `ffmpeg-assistant-rag-prd.md`
