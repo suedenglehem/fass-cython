@@ -82,155 +82,6 @@ Every request returns one of four structured outcomes — `ready`,
 `needs_clarification`, `unsupported`, `error`. Ambiguity is a first-class
 answer, never a silent partial plan.
 
-## Rules adapter (to work w/o LLM)
-
-fass works fully **without any LLM** — no API key, no endpoint, no
-network beyond the deployment itself. The adapter resolves as:
-`rules` — always the deterministic parser; `llm` — the LLM only (an
-error if no provider is configured); `auto` (the default everywhere —
-CLI, API, UI) — **the LLM only when a provider is configured**
-(Config tab or env vars), the rules otherwise.
-
-What the rules are: a hand-written, deterministic parser — a curated
-catalog of the phrasings fass supports (every feature in
-[What it understands](#what-it-understands): trims, resizes, watermarks,
-transcodes, GPU filters, combiners, quality comparisons, …), each
-mapped onto the same strict, schema-bound edit plan the LLM would
-produce. There is no model in the loop: the same instruction yields the
-same plan, on every machine, every run, and the parser needs no
-network. Ambiguity is still an explicit `needs_clarification`, never a
-silent partial plan.
-
-The LLM is an optional layer on top, not a dependency. Where it adds
-value: tolerance for phrasings outside the rules' catalog, and a
-post-build review of the generated command (fail-open — an unreachable
-LLM never blocks a generation). Everything else — planner, argv
-builder, validation gate — is deterministic either way: the model only
-ever *plans*; it never writes shell.
-
-## Web UI
-
-`fass serve` (or the docker image) puts a single-page web UI at the
-service's root — seven tabs, plus a footer (ffmpeg build, fass version,
-[GitHub issues](https://github.com/suedenglehem/fass/issues), and an
-"if you're still clueless" video). The page is one self-contained HTML
-file with no CDN dependencies (shaka-player is bundled locally for the
-Player tab), so it works on a networked box as well as an isolated one.
-
-**Every tab, field, button and popup is documented one by one on its own
-page → [WEBUI.md](WEBUI.md).** What is where, in one line each:
-
-| Tab | |
-|---|---|
-| **FFmpeg** | the workhorse: natural-language request in, validated command out; Execute / copy plus the **preflight**, **vmaf 1.0** and **play2** buttons |
-| **Files** | the `/input` + `/output` panes (name / size / date, disk free) and the right-click menu: as input, to input, clipboard, ffprobe, mediainfo, first frame, vca |
-| **Runs** | the executed-command table — status, exit, search, stop and the per-run actions |
-| **Player** | http-served HLS / DASH in the browser with the bundled shaka player: live / vod badges, play / stop, the play2 lane |
-| **Info / Log** | four views: **Media info** (ffprobe JSON, TSAnalyze, Bitrate, VCA), **Run log**, **Prompts**, **Presets** |
-| **RAG** | query the documentation service behind the RAG evidence; **rag help** opens the full `ffmpeg -h full` page in a new tab |
-| **Config** | the deployment settings (folders, ports, LLM, database, GPU, API key, timeouts) with Save / Apply |
-
-The REST endpoints behind every control are in [API.md](API.md); the
-deployment-side behaviour the tabs surface (ports, `serve_http`, the log
-volume, GPU grants) is covered in
-[Docker deployment](Deployment.md#docker-deployment).
-
-## CLI
-
-Subcommands (the bare form is `generate`):
-
-```bash
-fass "INSTRUCTION" [input] [options]        # generate (the default)
-fass probe FILE                             # ffprobe JSON for one file
-fass env                                    # this FFmpeg build vs the registry
-fass serve [--host 0.0.0.0] [--port 8000]   # web UI + JSON API
-fass worker [--host 0.0.0.0] [--port 8001]  # fass-worker sidecar (Apply)
-fass mcp [--transport stdio|streamable-http] [--host 127.0.0.1] [--port 8765]
-fass feedback --useful | --incorrect [--category C] [--note S]
-         [--error "ffmpeg error you saw"] [--instruction S --consent]
-fass examples                               # supported-feature summary + examples
-```
-
-`generate` flags:
-
-- **instruction**, **input** (positional) — the request and the main
-  input (a file from the input folder, or a stream URL)
-- **-o / --output** — output filename, or a stream URL to send to
-  (`rtmp://`, `rtmps://`, `rtsp://`, `rtsps://`, `srt://`, `udp://`,
-  `rtp://`, `tcp://`)
-- **--watermark IMAGE** — a logo to burn in
-- **--asset id=path** or **--asset id=kind:path** (repeatable; kind
-  `video` | `audio` | `image` | `source`) — extra typed inputs
-- **--adapter {auto,rules,llm}** — default `auto` (the LLM only when a
-  provider is configured, the rules otherwise — see [No LLM
-  required](#no-llm-required--the-rules-adapter))
-- **--previous PLAN.json** — revision: only what the new instruction
-  changes changes
-- **--metadata FILE** — pre-collected ffprobe JSON for the input (skip
-  the probe)
-- **--preflight** — check the local FFmpeg build before planning
-- **--json** — print the full JSON response (always on with `--case`)
-- **--execute** — DEV: run the generated command locally
-- **--batch FILE|DIR …** — batch: the *same* instruction over many
-  files, one at a time in sorted order. A directory contributes its
-  top-level video files only (the registry's video containers — no
-  recursion); an explicit file is taken exactly as given (a missing
-  name is reported as a failure, not dropped). Validate-only unless
-  **--execute**; a file the pipeline rejects or that exits non-zero is
-  reported and **skipped** — the loop always continues. Ends with a
-  per-file table (filename, status, exit code, output or error
-  snippet); the process exits 0 only when every file succeeded.
-  **--batch-out DIR** — every result is written into DIR under the
-  input's own name; without it each file keeps its plan's default
-  output name. One-file flags (`input`, `-o`, `--previous`,
-  `--metadata`) are rejected in batch mode; shared assets
-  (`--watermark` / `--asset`) apply to every file. The web-UI
-  equivalent is a `*` in the Input field
-  ([Batch mode](#ffmpeg-tab--generate))
-- **--case FILE** — a whole test case in one JSON file:
-  `{"instruction", "assets": {"main": file, …}, "assets_dir"?,
-  "output"?, "adapter"?, "execute"?}` — asset paths are relative to
-  `assets_dir` (default: the case file's directory); implies `--json`
-- **--version**
-
-## HTTP API
-
-`fass serve` is a JSON API (FastAPI) at `http://<host>:8000`, and the
-web UI is just one of its clients — every tab feature works with curl.
-Every domain outcome is a structured **200** with a `status` — `ready`,
-`needs_clarification`, `unsupported`, `error` (`cancelled` when an
-in-flight generation is aborted); 4xx is reserved for malformed
-requests. There is **no authentication by default** — anyone who can
-reach port 8000 can generate commands, execute them and rewrite the
-deployment config. The Config tab's **API key** section carries the
-two switches: the **API/MCP** master ticker — off, every `/v1/*` call
-answers 404 (API-absent) and `fass mcp` refuses to start — and the
-**enable api key** ticker — on, every `/v1/*` call must carry
-`Authorization: Bearer <key>` (the key is at least 16 characters) or
-gets 401, while the page, `/static`, `/media` and `/keys` routes stay
-open for the player. Execution itself stays off without
-`FASS_ALLOW_EXECUTE=1` (the docker image sets it). Either way, run
-fass on a trusted network or behind an authenticating proxy.
-
-The **complete endpoint reference** — all routes, request fields,
-responses and curl examples (generate + cancel/progress, runs,
-streams, VMAF, vviz, VCA, media info, files, presets, RAG, config &
-self-management, volumes, encryption keys, run logs, the UI's own
-routes, database) — is in [API.md](API.md).
-
-## MCP — fass as a tool for agents
-
-`fass mcp` speaks the Model Context Protocol, so any MCP client (Claude
-Code, an agent, a test harness) can drive fass directly — stdio by
-default (the client spawns the process), `--transport streamable-http`
-for a network endpoint. It exposes four tools — **generate**,
-**run_case**, **probe**, **env_info** — all returning the same JSON the
-CLI's `--json` prints, with bare filenames resolved against the
-deployment volumes.
-
-**Install (the `[mcp]` extra), the transports, and every tool's
-arguments and schema — all on their own page → [MCP.md](MCP.md).**
-
 ## What it understands
 
 **Shape**: N typed inputs — video, audio, image, local capture sources
@@ -415,6 +266,155 @@ The full web API (every endpoint — `POST /v1/commands`, `POST /v1/runs`,
 the files / media / config endpoints), the security model, the validation
 levels, the test suite, and the roadmap live in
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+## Rules adapter (to work w/o LLM)
+
+fass works fully **without any LLM** — no API key, no endpoint, no
+network beyond the deployment itself. The adapter resolves as:
+`rules` — always the deterministic parser; `llm` — the LLM only (an
+error if no provider is configured); `auto` (the default everywhere —
+CLI, API, UI) — **the LLM only when a provider is configured**
+(Config tab or env vars), the rules otherwise.
+
+What the rules are: a hand-written, deterministic parser — a curated
+catalog of the phrasings fass supports (every feature in
+[What it understands](#what-it-understands): trims, resizes, watermarks,
+transcodes, GPU filters, combiners, quality comparisons, …), each
+mapped onto the same strict, schema-bound edit plan the LLM would
+produce. There is no model in the loop: the same instruction yields the
+same plan, on every machine, every run, and the parser needs no
+network. Ambiguity is still an explicit `needs_clarification`, never a
+silent partial plan.
+
+The LLM is an optional layer on top, not a dependency. Where it adds
+value: tolerance for phrasings outside the rules' catalog, and a
+post-build review of the generated command (fail-open — an unreachable
+LLM never blocks a generation). Everything else — planner, argv
+builder, validation gate — is deterministic either way: the model only
+ever *plans*; it never writes shell.
+
+## Web UI
+
+`fass serve` (or the docker image) puts a single-page web UI at the
+service's root — seven tabs, plus a footer (ffmpeg build, fass version,
+[GitHub issues](https://github.com/suedenglehem/fass/issues), and an
+"if you're still clueless" video). The page is one self-contained HTML
+file with no CDN dependencies (shaka-player is bundled locally for the
+Player tab), so it works on a networked box as well as an isolated one.
+
+**Every tab, field, button and popup is documented one by one on its own
+page → [WEBUI.md](WEBUI.md).** What is where, in one line each:
+
+| Tab | |
+|---|---|
+| **FFmpeg** | the workhorse: natural-language request in, validated command out; Execute / copy plus the **preflight**, **vmaf 1.0** and **play2** buttons |
+| **Files** | the `/input` + `/output` panes (name / size / date, disk free) and the right-click menu: as input, to input, clipboard, ffprobe, mediainfo, first frame, vca |
+| **Runs** | the executed-command table — status, exit, search, stop and the per-run actions |
+| **Player** | http-served HLS / DASH in the browser with the bundled shaka player: live / vod badges, play / stop, the play2 lane |
+| **Info / Log** | four views: **Media info** (ffprobe JSON, TSAnalyze, Bitrate, VCA), **Run log**, **Prompts**, **Presets** |
+| **RAG** | query the documentation service behind the RAG evidence; **rag help** opens the full `ffmpeg -h full` page in a new tab |
+| **Config** | the deployment settings (folders, ports, LLM, database, GPU, API key, timeouts) with Save / Apply |
+
+The REST endpoints behind every control are in [API.md](API.md); the
+deployment-side behaviour the tabs surface (ports, `serve_http`, the log
+volume, GPU grants) is covered in
+[Docker deployment](Deployment.md#docker-deployment).
+
+## CLI
+
+Subcommands (the bare form is `generate`):
+
+```bash
+fass "INSTRUCTION" [input] [options]        # generate (the default)
+fass probe FILE                             # ffprobe JSON for one file
+fass env                                    # this FFmpeg build vs the registry
+fass serve [--host 0.0.0.0] [--port 8000]   # web UI + JSON API
+fass worker [--host 0.0.0.0] [--port 8001]  # fass-worker sidecar (Apply)
+fass mcp [--transport stdio|streamable-http] [--host 127.0.0.1] [--port 8765]
+fass feedback --useful | --incorrect [--category C] [--note S]
+         [--error "ffmpeg error you saw"] [--instruction S --consent]
+fass examples                               # supported-feature summary + examples
+```
+
+`generate` flags:
+
+- **instruction**, **input** (positional) — the request and the main
+  input (a file from the input folder, or a stream URL)
+- **-o / --output** — output filename, or a stream URL to send to
+  (`rtmp://`, `rtmps://`, `rtsp://`, `rtsps://`, `srt://`, `udp://`,
+  `rtp://`, `tcp://`)
+- **--watermark IMAGE** — a logo to burn in
+- **--asset id=path** or **--asset id=kind:path** (repeatable; kind
+  `video` | `audio` | `image` | `source`) — extra typed inputs
+- **--adapter {auto,rules,llm}** — default `auto` (the LLM only when a
+  provider is configured, the rules otherwise — see [No LLM
+  required](#no-llm-required--the-rules-adapter))
+- **--previous PLAN.json** — revision: only what the new instruction
+  changes changes
+- **--metadata FILE** — pre-collected ffprobe JSON for the input (skip
+  the probe)
+- **--preflight** — check the local FFmpeg build before planning
+- **--json** — print the full JSON response (always on with `--case`)
+- **--execute** — DEV: run the generated command locally
+- **--batch FILE|DIR …** — batch: the *same* instruction over many
+  files, one at a time in sorted order. A directory contributes its
+  top-level video files only (the registry's video containers — no
+  recursion); an explicit file is taken exactly as given (a missing
+  name is reported as a failure, not dropped). Validate-only unless
+  **--execute**; a file the pipeline rejects or that exits non-zero is
+  reported and **skipped** — the loop always continues. Ends with a
+  per-file table (filename, status, exit code, output or error
+  snippet); the process exits 0 only when every file succeeded.
+  **--batch-out DIR** — every result is written into DIR under the
+  input's own name; without it each file keeps its plan's default
+  output name. One-file flags (`input`, `-o`, `--previous`,
+  `--metadata`) are rejected in batch mode; shared assets
+  (`--watermark` / `--asset`) apply to every file. The web-UI
+  equivalent is a `*` in the Input field
+  ([Batch mode](#ffmpeg-tab--generate))
+- **--case FILE** — a whole test case in one JSON file:
+  `{"instruction", "assets": {"main": file, …}, "assets_dir"?,
+  "output"?, "adapter"?, "execute"?}` — asset paths are relative to
+  `assets_dir` (default: the case file's directory); implies `--json`
+- **--version**
+
+## HTTP API
+
+`fass serve` is a JSON API (FastAPI) at `http://<host>:8000`, and the
+web UI is just one of its clients — every tab feature works with curl.
+Every domain outcome is a structured **200** with a `status` — `ready`,
+`needs_clarification`, `unsupported`, `error` (`cancelled` when an
+in-flight generation is aborted); 4xx is reserved for malformed
+requests. There is **no authentication by default** — anyone who can
+reach port 8000 can generate commands, execute them and rewrite the
+deployment config. The Config tab's **API key** section carries the
+two switches: the **API/MCP** master ticker — off, every `/v1/*` call
+answers 404 (API-absent) and `fass mcp` refuses to start — and the
+**enable api key** ticker — on, every `/v1/*` call must carry
+`Authorization: Bearer <key>` (the key is at least 16 characters) or
+gets 401, while the page, `/static`, `/media` and `/keys` routes stay
+open for the player. Execution itself stays off without
+`FASS_ALLOW_EXECUTE=1` (the docker image sets it). Either way, run
+fass on a trusted network or behind an authenticating proxy.
+
+The **complete endpoint reference** — all routes, request fields,
+responses and curl examples (generate + cancel/progress, runs,
+streams, VMAF, vviz, VCA, media info, files, presets, RAG, config &
+self-management, volumes, encryption keys, run logs, the UI's own
+routes, database) — is in [API.md](API.md).
+
+## MCP — fass as a tool for agents
+
+`fass mcp` speaks the Model Context Protocol, so any MCP client (Claude
+Code, an agent, a test harness) can drive fass directly — stdio by
+default (the client spawns the process), `--transport streamable-http`
+for a network endpoint. It exposes four tools — **generate**,
+**run_case**, **probe**, **env_info** — all returning the same JSON the
+CLI's `--json` prints, with bare filenames resolved against the
+deployment volumes.
+
+**Install (the `[mcp]` extra), the transports, and every tool's
+arguments and schema — all on their own page → [MCP.md](MCP.md).**
 
 ## Quality comparison (VMAF / PSNR / SSIM)
 
