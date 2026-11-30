@@ -30,7 +30,7 @@ release, sqlite — dropped entirely inside your user folder (Quick start
 below; full details under **Dockerless CLI installer**). There is also a **native Windows
 10 deployment** — no Docker, no WSL — with bundled FFmpeg 9.1-full +
 TSDuck, set up by `windows\win-setup.ps1` and served by
-`windows\serve.ps1`; see [Windows deployment](Deployment.md#windows-deployment).
+`windows\serve.ps1`; see [Windows deployment](doc/Deployment.md#windows-deployment).
 macOS is not supported.
 
 ## Quick start
@@ -51,7 +51,7 @@ python3 -m venv .venv
 
 On Windows, the two steps above are `windows\win-setup.ps1` (venv +
 install + bundled binaries) and `windows\serve.ps1` (the service) — see
-[Windows deployment](Deployment.md#windows-deployment).
+[Windows deployment](doc/Deployment.md#windows-deployment).
 
 **Linux, no Docker, no admin rights** — the dockerless CLI installer is
 two commands and needs nothing preinstalled (no python, no ffmpeg, no
@@ -197,7 +197,7 @@ audio with song.mp3" and "watermark it with a and b" work.
   H.264 / H.265 / AV1 (libaom, the default) / SVT-AV1 / VP9 / VP8 / Theora /
   VVC / MPEG-2 / ProRes / MJPEG, audio in MP3 / AAC / FLAC / Opus /
   ALAC / AC-3 / E-AC-3 / PCM, HLS, and more (see
-  [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)). The default AAC encoder is
+  [doc/DEVELOPMENT.md](doc/DEVELOPMENT.md)). The default AAC encoder is
   `libfdk_aac` (better quality per bitrate) — the built-in `aac` stays
   only on an explicit native-AAC request, and a plan encoding fdk on a
   build without `libfdk_aac` falls back to the built-in with a warning.
@@ -265,7 +265,7 @@ audio with song.mp3" and "watermark it with a and b" work.
 The full web API (every endpoint — `POST /v1/commands`, `POST /v1/runs`,
 the files / media / config endpoints), the security model, the validation
 levels, the test suite, and the roadmap live in
-[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+[doc/DEVELOPMENT.md](doc/DEVELOPMENT.md).
 
 ## Rules adapter (to work w/o LLM)
 
@@ -303,7 +303,7 @@ file with no CDN dependencies (shaka-player is bundled locally for the
 Player tab), so it works on a networked box as well as an isolated one.
 
 **Every tab, field, button and popup is documented one by one on its own
-page → [WEBUI.md](WEBUI.md).** What is where, in one line each:
+page → [WEBUI.md](doc/WEBUI.md).** What is where, in one line each:
 
 | Tab | |
 |---|---|
@@ -315,10 +315,10 @@ page → [WEBUI.md](WEBUI.md).** What is where, in one line each:
 | **RAG** | query the documentation service behind the RAG evidence; **rag help** opens the full `ffmpeg -h full` page in a new tab |
 | **Config** | the deployment settings (folders, ports, LLM, database, GPU, API key, timeouts) with Save / Apply |
 
-The REST endpoints behind every control are in [API.md](API.md); the
+The REST endpoints behind every control are in [API.md](doc/API.md); the
 deployment-side behaviour the tabs surface (ports, `serve_http`, the log
 volume, GPU grants) is covered in
-[Docker deployment](Deployment.md#docker-deployment).
+[Docker deployment](doc/Deployment.md#docker-deployment).
 
 ## CLI
 
@@ -401,7 +401,7 @@ The **complete endpoint reference** — all routes, request fields,
 responses and curl examples (generate + cancel/progress, runs,
 streams, VMAF, vviz, VCA, media info, files, presets, RAG, config &
 self-management, volumes, encryption keys, run logs, the UI's own
-routes, database) — is in [API.md](API.md).
+routes, database) — is in [API.md](doc/API.md).
 
 ## MCP — fass as a tool for agents
 
@@ -414,7 +414,7 @@ CLI's `--json` prints, with bare filenames resolved against the
 deployment volumes.
 
 **Install (the `[mcp]` extra), the transports, and every tool's
-arguments and schema — all on their own page → [MCP.md](MCP.md).**
+arguments and schema — all on their own page → [MCP.md](doc/MCP.md).**
 
 ## Quality comparison (VMAF / PSNR / SSIM)
 
@@ -451,7 +451,7 @@ command order, as a standalone analysis:
   result against the reference)
 - **Pointwise VMAF** — for frame-by-frame VMAF with a kept score file,
   use `POST /v1/vmaf` (the FFmpeg tab's "vmaf 1.0" button; see
-  [API.md](API.md)) instead: it deinterlaces/resizes to align the
+  [API.md](doc/API.md)) instead: it deinterlaces/resizes to align the
   pair, scores over the shortest file and stores the JSON score in the
   scores volume with the exact command + steps that produced it
 - **Timeline alignment** — `setpts=PTS-STARTPTS` re-bases each input's
@@ -466,12 +466,12 @@ The FFmpeg tab's **play2** button — a live side-by-side (source left,
 derived clip right) encoded as a live HLS feed and watched in the
 Player tab, with its scripts, ports and tuning — is documented with
 the UI →
-**[WEBUI.md → play2](WEBUI.md#play2--live-side-by-side-sbs-hls)**.
+**[WEBUI.md → play2](doc/WEBUI.md#play2--live-side-by-side-sbs-hls)**.
 
 ## Deployment
 
 Both deployment paths are documented on their own page →
-**[Deployment.md](Deployment.md)**:
+**[Deployment.md](doc/Deployment.md)**:
 
 - **Docker deployment** — the compose stack + `setup.sh` (the
   battle-tested installer): host-folder volumes, ports, the LLM adapter,

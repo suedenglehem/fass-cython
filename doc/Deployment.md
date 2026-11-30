@@ -1,6 +1,6 @@
 # fass deployment — docker and windows
 
-Part of the fass docs: [README.md](README.md) (features, CLI, HTTP API, MCP) ·
+Part of the fass docs: [README.md](../README.md) (features, CLI, HTTP API, MCP) ·
 [API.md](API.md) · [WEBUI.md](WEBUI.md) · [MCP.md](MCP.md).
 
 ## Docker deployment
@@ -72,7 +72,7 @@ output named `/input/<file>` lands in the input volume so a later run can
 pick it up by bare name (chained processings). The Config tab's
 **Apply** button recreates the container from the saved config via a
 `fass-worker` sidecar (a container cannot recreate itself). Full details:
-[docker/README.md](docker/README.md).
+[docker/README.md](../docker/README.md).
 
 **First-run sample** — a fresh install seeds the input folder with a
 10-second **`test.mp4`**: `testsrc2` video + a 440 Hz sine audio track,
@@ -99,13 +99,13 @@ refuses without it (a destructive command never runs unconfirmed). The
 install needs **no sudo and no user/group administration ever**; if an
 older install left root-owned files, `./setup.sh --upgrade` re-owns
 them — through the docker daemon itself, still without sudo. Details:
-[docker/README.md — File ownership](docker/README.md#file-ownership-no-sudo).
+[docker/README.md — File ownership](../docker/README.md#file-ownership-no-sudo).
 
 **Multicast input/output** — multicast does not cross the compose
 bridge's NATted ports, so for it fass runs in the **host network
 namespace** — the machine-local `docker/compose.local.yaml` overlay
 documented in
-[docker/README.md](docker/README.md#multicast-host-network-mode).
+[docker/README.md](../docker/README.md#multicast-host-network-mode).
 Only `fass` goes host-mode (the sidecars stay on the bridge, reachable
 on `127.0.0.1`), so a multicast group source works verbatim — a minute
 of `239.1.1.1:1234` on host NIC `192.168.0.30`, in the Runs tab's Enter
@@ -130,7 +130,7 @@ flag by default, so it stays green in bridge mode too — what actually
 makes the host's groups reachable is host network mode + the host
 firewall, as above. Full setup, the sender example and the overlay
 details:
-[docker/README.md — Multicast](docker/README.md#multicast-host-network-mode).
+[docker/README.md — Multicast](../docker/README.md#multicast-host-network-mode).
 
 **RIST input/output** — the base image's ffmpeg speaks `rist://`
 natively (the git-master build + librist 0.2.20, built into

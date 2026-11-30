@@ -1,6 +1,6 @@
 # fass Web UI — every tab, field, button and popup
 
-Part of the fass docs: [README.md](README.md) (install, deployment, CLI) ·
+Part of the fass docs: [README.md](../README.md) (install, deployment, CLI) ·
 [API.md](API.md) (every REST endpoint the tabs call).
 
 `fass serve` (or the docker image) puts a single-page web UI at the
@@ -18,7 +18,7 @@ The workhorse: a natural-language request in, a validated command out.
   comparison ("compare … with psnr/ssim/vmaf", "how much quality loss
   against …"), the other fields switch meaning: **Input** becomes the
   *reference*, **Output** the *distorted* clip — nothing is written, the
-  score lands in the run log ([Quality comparison](README.md#quality-comparison-vmaf--psnr--ssim)).
+  score lands in the run log ([Quality comparison](../README.md#quality-comparison-vmaf--psnr--ssim)).
 - **Input video** — a file from the input folder, or a stream URL. The
   field accepts several `-i file` tokens typed straight in: the first is
   the main input, the rest become extra inputs (auto-typed from their
@@ -27,7 +27,7 @@ The workhorse: a natural-language request in, a validated command out.
     a *bare* name (no `/`) resolves to the **input volume**
     (`$FASS_INPUT_DIR`, `/input` inside the container); when it is not
     there but exists in the **output volume**, it resolves there — the
-    [comparison](README.md#quality-comparison-vmaf--psnr--ssim) convention, a
+    [comparison](../README.md#quality-comparison-vmaf--psnr--ssim) convention, a
     previous run's result (the distorted clip lives in `/output`). A
     relative name containing `/` is a *subfolder of the field's own
     volume* — `output/filename` typed here means
@@ -120,7 +120,7 @@ The workhorse: a natural-language request in, a validated command out.
   an *empty* instruction); the result opens in Info / Log.
 - **Batch mode** — a `*` in **Input video** turns Generate into a batch
   over every input file matching the pattern. The CLI equivalent is
-  `--batch` ([CLI](README.md#cli)).
+  `--batch` ([CLI](../README.md#cli)).
   - **Input pattern** — fnmatch over bare filenames, case-sensitive
     (`*` is any run, so `*.ts` is every `.ts`). Local and remote input
     volumes both match; the pattern must be a bare name — no `/` (the
@@ -203,7 +203,7 @@ plans test the first pass; timeout 120 s). The test run is
 *ready*; the verdict appears as a check row plus a warning ("preflight
 test run (informative): …"), and the user who runs the command gets
 the full error log. The CLI equivalent is `--preflight`
-([CLI](README.md#cli)); the API field is `preflight: true`
+([CLI](../README.md#cli)); the API field is `preflight: true`
 ([API.md](API.md)), and `GET /v1/env` lists exactly what the check
 inspects.
 
@@ -573,7 +573,7 @@ Sections, top to bottom:
   immediately, no Apply. Key ticker off (or a blank key) = the API
   stays open, exactly as before.
 
-  ![Config tab (full-tab shot) — the API key section carries the API/MCP master ticker and the fass api key field](screenshots/Config.png)
+  ![Config tab (full-tab shot) — the API key section carries the API/MCP master ticker and the fass api key field](../screenshots/Config.png)
 - **DB, settings and runs** (an advanced option — visible with **show
   more** on) — the database mirror of the settings
   and the whole Runs-tab history. Two engines (2026-11-22): **db engine**

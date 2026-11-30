@@ -1,6 +1,6 @@
 # fass MCP — fass as a tool for agents
 
-Part of the fass docs: [README.md](README.md) (install, deployment, CLI) ·
+Part of the fass docs: [README.md](../README.md) (install, deployment, CLI) ·
 [API.md](API.md) (the REST API the same four tools mirror).
 
 `fass mcp` speaks the Model Context Protocol, so any MCP client (Claude
