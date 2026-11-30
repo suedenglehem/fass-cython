@@ -56,14 +56,6 @@ python3 -m venv .venv
 On Windows, clone https://github.com/suedenglehem/fass-win-cython and run setup.cmd
 [win deployment](doc/Deployment.md#windows-deployment).
 
-**Linux, no Docker, no admin rights** — the dockerless CLI installer is
-two commands and needs nothing preinstalled (no python, no ffmpeg, no
-root; everything lands under `~/.local/share/fass`):
-
-```bash
-curl -fsSL https://github.com/suedenglehem/jrottenberg-ffmpeg-sm_75_120/releases/latest/download/install_cli.sh -o install_cli.sh
-bash install_cli.sh
-```
 
 ## What it understands
 
