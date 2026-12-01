@@ -4,8 +4,9 @@
 # Base = the shipped runtime (FFmpeg git master from
 # boris271142/ffmpeg-sm_75_120:latest — vca + bit-exact vca_cuda,
 # RIST, CUDA libvmaf — plus tsduck + bento4 + the /opt/venv dependency
-# set), pinned to the previous release (v1.618033.e81825b). This layer
-# adds ONLY the compiled wheel; when the ffmpeg base itself changes
+# set), pinned to the previous release (v1.618033.2360cf7). This layer
+# adds ONLY the compiled wheel (+ the /opt/play2 script refresh); when the
+# ffmpeg base itself changes
 # (like the 2026-11-28 VCA swap), rebuild the FULL image from the dev
 # repo's docker/Dockerfile first and strip on top of that instead.
 # This layer adds ONLY the
@@ -24,7 +25,7 @@
 #   docker run --rm --entrypoint sh <tag> -c \
 #     'find / -xdev -path /proc -prune -o -name "*.py" -path "*fass*" -print | wc -l
 #      find /work -name "*.c" 2>/dev/null | wc -l'
-FROM boris271142/fass:v1.618033.e81825b
+FROM boris271142/fass:v1.618033.2360cf7
 
 # NB: keep the wheel's ORIGINAL filename — pip rejects a renamed .whl
 # ("not a valid wheel filename"), so it lands in /tmp/ under its own name.
@@ -39,3 +40,10 @@ assert origin.suffix == ".so" and ".cpython-312" in origin.name, \
     f"image is NOT stripped: fass resolves to {origin}"
 print("dockerfile check: fass resolves to", origin)
 PYCHECK
+
+# play2: the 2026-12-01 merge's Windows-line hardening (CRLF-safe ffprobe,
+# quoted fontfile paths — Linux no-ops) must replace the copies baked into
+# the base: fass.api._play2_script() checks /opt/play2/<name> FIRST, so a
+# stale copy there would shadow the new package copy. Byte-identical to
+# tests/double_view/*.sh in the dev repo (LF endings).
+COPY --chmod=0755 docker/play2/sbs_hls_cpu.sh docker/play2/sbs_hls_nvidia.sh /opt/play2/
