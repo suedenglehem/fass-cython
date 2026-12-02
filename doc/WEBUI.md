@@ -601,7 +601,7 @@ Sections, top to bottom:
   immediately, no Apply. Key ticker off (or a blank key) = the API
   stays open, exactly as before.
 
-  ![Config tab (full-tab shot) — the API key section carries the API/MCP master ticker and the fass api key field](../screenshots/Config.png)
+  ![Config tab (full-tab shot) — the API key section carries the API/MCP master ticker and the fass api key field](../screenshots/13-tab-config.png)
 - **DB, settings and runs** (an advanced option — visible with **show
   more** on) — the database mirror of the settings
   and the whole Runs-tab history. Two engines (2026-11-22): **db engine**
