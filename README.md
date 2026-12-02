@@ -282,7 +282,7 @@ page → [WEBUI.md](doc/WEBUI.md).** What is where, in one line each:
 
 | Tab | |
 |---|---|
-| **FFmpeg** | the workhorse: natural-language request in, validated command out; Execute / copy plus the **preflight**, **vmaf 1.0** and **play2** buttons |
+| **FFmpeg** | the workhorse: natural-language request in, validated command out; Execute / copy plus the **preflight**, **vmaf** and **play2** buttons |
 | **Files** | the `/input` + `/output` panes (name / size / date, disk free) and the right-click menu: as input, to input, clipboard, ffprobe, mediainfo, first frame, vca |
 | **Runs** | the executed-command table — status, exit, search, stop and the per-run actions |
 | **Player** | http-served HLS / DASH in the browser with the bundled shaka player: live / vod badges, play / stop, the play2 lane |
@@ -425,10 +425,20 @@ command order, as a standalone analysis:
   the NLU asks for a follow-up (apply the edit first, then compare the
   result against the reference)
 - **Pointwise VMAF** — for frame-by-frame VMAF with a kept score file,
-  use `POST /v1/vmaf` (the FFmpeg tab's "vmaf 1.0" button; see
+  use `POST /v1/vmaf` (the FFmpeg tab's "vmaf" button; see
   [API.md](doc/API.md)) instead: it deinterlaces/resizes to align the
   pair, scores over the shortest file and stores the JSON score in the
-  scores volume with the exact command + steps that produced it
+  scores volume with the exact command + steps that produced it.
+  Which VMAF model scores it is the Config tab's **VMAF** section:
+  **v0** (the classic v0.6.1 family, optionally NEG / 4K) or **v1**
+  (VMAF v1.0.16 — hd / phone / 4k / 4k_tv by viewing category, `auto`
+  picks hd ≤1440p and 4k above; each model scores at its fixed 16:9
+  evaluation grid, non-16:9 media is never stretched), plus 10-bit
+  evaluation, psnr/ssim features, pool method, threads and subsampling
+  — every spelling verified against the shipped libvmaf. v1 is scored
+  by the CPU filter (the CUDA scorer cannot load the v1 models — their
+  bundled cambi feature has no CUDA extractor); a missing model file
+  is an honest refusal, never a silent fallback to v0
 - **Timeline alignment** — `setpts=PTS-STARTPTS` re-bases each input's
   pad only when its probe shows the stream carries packet pts; a raw
   bitstream (a bare Annex-B `.hevc`) demuxes without any, so the filter

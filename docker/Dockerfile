@@ -4,11 +4,15 @@
 # Base = the shipped runtime (FFmpeg git master from
 # boris271142/ffmpeg-sm_75_120:latest — vca + bit-exact vca_cuda,
 # RIST, CUDA libvmaf — plus tsduck + bento4 + the /opt/venv dependency
-# set), pinned to the previous release (v1.618033.2360cf7). This layer
-# adds ONLY the compiled wheel (+ the /opt/play2 script refresh); when the
-# ffmpeg base itself changes
-# (like the 2026-11-28 VCA swap), rebuild the FULL image from the dev
-# repo's docker/Dockerfile first and strip on top of that instead.
+# set), pinned to the latest release. This layer adds ONLY the compiled
+# wheel (+ the /opt/play2 script refresh); when the ffmpeg base itself
+# changes, rebuild the FULL image from the dev repo's docker/Dockerfile
+# first and strip on top of that instead — as in the 2026-12-02 VMAF
+# round: the base moved to libvmaf 3.2.1 (ffmpeg-sm_75_120:latest =
+# ad1ae6c59501) and the full dev image now bakes the model library to
+# /opt/vmaf-models (FASS_VMAF_MODEL_DIR), so this stack was built on
+# that fresh full build (tagged …:v1.618033.aa3e4fd-full locally) and
+# the pin below is that release's stripped output.
 # This layer adds ONLY the
 # compiled wheel and then removes every readable source:
 #   * site-packages: the source-bearing `pip install .` of the base is
@@ -25,7 +29,7 @@
 #   docker run --rm --entrypoint sh <tag> -c \
 #     'find / -xdev -path /proc -prune -o -name "*.py" -path "*fass*" -print | wc -l
 #      find /work -name "*.c" 2>/dev/null | wc -l'
-FROM boris271142/fass:v1.618033.2360cf7
+FROM boris271142/fass:v1.618033.aa3e4fd
 
 # NB: keep the wheel's ORIGINAL filename — pip rejects a renamed .whl
 # ("not a valid wheel filename"), so it lands in /tmp/ under its own name.

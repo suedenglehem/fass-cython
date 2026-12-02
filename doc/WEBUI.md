@@ -111,7 +111,7 @@ The workhorse: a natural-language request in, a validated command out.
   left, the **Output** file on the right, encoded in real time and
   played in the **Player** tab
   ([play2](#play2--live-side-by-side-sbs-hls)). Enabled with bare
-  filenames in both fields (the vmaf 1.0 gate); while the stream runs
+  filenames in both fields (the vmaf gate); while the stream runs
   the button is **Stop** (danger) and stops the run.
 - **Enter** — expert path, skips the NLU: prefills an editable
   `ffmpeg -i … -o …` skeleton from the input/output fields; **Generate**
@@ -289,7 +289,7 @@ Runs with *serve over http* land here as HLS / DASH playlists:
 
 ## play2 — live side-by-side (SBS) HLS
 
-The FFmpeg tab's **play2** button (next to **vmaf 1.0**) is a live
+The FFmpeg tab's **play2** button (next to **vmaf**) is a live
 visual comparison: the current **Input** file on the **left** (the
 source) and the current **Output** file on the **right** (the derived /
 transcoded clip), encoded in real time and played in the **Player**
@@ -352,7 +352,7 @@ banding, deinterlace artifacts — while it is still happening.
 - **Stop** — the ordinary run stop: the script and its child ffmpeg
   share one process group (POSIX) / process tree (Windows), so
   stopping the run kills both.
-- **Gates** — bare filenames in BOTH fields (the vmaf 1.0 gate); 404 a
+- **Gates** — bare filenames in BOTH fields (the vmaf gate); 404 a
   file missing from its volume, 422 a non-video name, 409 a second
   play2 while one already plays, 503 with execution disabled or the
   script missing from the deployment.
@@ -542,6 +542,28 @@ Sections, top to bottom:
   60) is the hard rule: a file at or under that duration is always
   analysed with the CPU filter, whatever **compute** says — GPU money
   is spent on long files only.
+- **VMAF — scoring model** (an advanced option — visible with
+  **show more** on) — what the FFmpeg tab's **vmaf** button scores
+  with: **model** **v0** (the classic v0.6.1 family — what every
+  release shipped until now) or **v1** (VMAF v1.0.16, Netflix's 2025
+  models); **category** **auto** (hd ≤1440p, 4k above) / **hd**
+  (1080p eval, 3H) / **phone** (1080p eval, 5H) / **4k** (4K eval,
+  1.5H — the Netflix default) / **4k_tv** (3H consumer-TV, the scale
+  runs 0–110) — each v1 model scores at its fixed 16:9 evaluation
+  grid, non-16:9 media is never stretched; **pool** is the pooling
+  method of ffmpeg's `VMAF score:` run-log line (the filter accepts
+  exactly **min** / **mean** / **harmonic_mean** — it never changes
+  the result card, which always shows the full pooled set from the
+  score JSON); **neg** (v0 only) loads the No-Enhancement-Gain models
+  (v1.0.16 is already NEG-native); **10-bit** evaluates both sides at
+  `format=yuv420p10le` (the CUDA scoring chain stays 8-bit — the steps
+  say so when it scored); **psnr** / **ssim** features ride along in
+  the score JSON; **threads** / **subsample** map to libvmaf's
+  `n_threads` / `n_subsample`. v1 is always scored by the CPU libvmaf
+  filter — the CUDA scorer cannot load the v1 models (their bundled
+  cambi feature has no CUDA extractor), so a GPU-routed v1 job skips
+  the CUDA scoring chain (honestly recorded in the job). A missing
+  model file **refuses**; it never silently scores on v0.
 - **RAG — documentation retrieval** — the service status: url, timeout,
   top_k, max evidence chars, the configured corpus, whether the
   instruction is sent into the query, and which corpora are loaded — or
