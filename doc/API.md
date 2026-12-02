@@ -502,7 +502,9 @@ a build without `libvmaf_cuda` takes the previous GPU paths and says so in
 **The model comes from the Config tab's VMAF section** — `model` (v0 / v1)
 and `category` decide which model scores; the effective one is reported in
 `model` and in `steps` (with its calibration note and, for v1, the
-evaluation-grid outcome). **v0** keeps the historical auto-pick: taller than
+evaluation-grid outcome). The section's shipped defaults are
+**v1 · auto · pool mean · ssim on** (the card's **defaults** button PATCHes
+them back; see `PUT /v1/config`). **v0** keeps the historical auto-pick: taller than
 1440p → the 4K-calibrated `vmaf_4k_v0.6.1`, at or below 1440p → the
 1080p-calibrated `vmaf_v0.6.1`; `neg` switches to the NEG file variants.
 The 4K model must be loadable in the build — `FASS_VMAF_MODEL_4K` (a full
@@ -761,7 +763,9 @@ way; lists replace wholesale; `null` is an explicit set, e.g.
 rejected body (unknown key, bad shape) never writes anything. The next
 request uses it, no restart. 409 guards a changed volume dir. Changing the
 LLM endpoint (provider/host/port/scheme/model/key) triggers the
-thinking-capability probe.
+thinking-capability probe. The Config tab's **defaults** buttons are this
+merge's one-section use: the body is exactly `{"vmaf": {…defaults}}` /
+`{"vca": {…defaults}}` and every other section is kept.
 
 ```sh
 # one-field edit — everything else is untouched

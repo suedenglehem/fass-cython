@@ -541,12 +541,14 @@ Sections, top to bottom:
   **SIMD**, **brightness**, **chroma** columns. **cpu max s** (default
   60) is the hard rule: a file at or under that duration is always
   analysed with the CPU filter, whatever **compute** says — GPU money
-  is spent on long files only.
+  is spent on long files only. The small **defaults** button in the
+  card heading restores the shipped settings (**auto · block 32 ·
+  batch -1 · cpu max 60 s · lowpass · SIMD** on, brightness/chroma
+  off) and saves them immediately — only this card changes.
 - **VMAF — scoring model** (an advanced option — visible with
   **show more** on) — what the FFmpeg tab's **vmaf** button scores
-  with: **model** **v0** (the classic v0.6.1 family — what every
-  release shipped until now) or **v1** (VMAF v1.0.16, Netflix's 2025
-  models); **category** **auto** (hd ≤1440p, 4k above) / **hd**
+  with: **model** **v1** (VMAF v1.0.16, Netflix's 2025 models — the
+  shipped default) or **v0** (the classic v0.6.1 family); **category** **auto** (hd ≤1440p, 4k above) / **hd**
   (1080p eval, 3H) / **phone** (1080p eval, 5H) / **4k** (4K eval,
   1.5H — the Netflix default) / **4k_tv** (3H consumer-TV, the scale
   runs 0–110) — each v1 model scores at its fixed 16:9 evaluation
@@ -563,7 +565,11 @@ Sections, top to bottom:
   filter — the CUDA scorer cannot load the v1 models (their bundled
   cambi feature has no CUDA extractor), so a GPU-routed v1 job skips
   the CUDA scoring chain (honestly recorded in the job). A missing
-  model file **refuses**; it never silently scores on v0.
+  model file **refuses**; it never silently scores on v0. The small
+  **defaults** button in the card heading restores the shipped settings
+  (**v1 · auto · pool mean · +ssim** on, neg/10-bit/psnr off,
+  threads/subsample unset) and saves them immediately — only this card
+  changes, the rest of the config is untouched.
 - **RAG — documentation retrieval** — the service status: url, timeout,
   top_k, max evidence chars, the configured corpus, whether the
   instruction is sent into the query, and which corpora are loaded — or
