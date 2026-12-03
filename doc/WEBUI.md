@@ -386,7 +386,11 @@ file) + **From (s)** (start the window grid at this exact second — blank/0
 (the samples it gathered stay), **Clear** empties the graph. Below them:
 the tiles (current / min / max / mean / samples / elapsed) and the Plotly
 line — the packet timeline is read at file speed, so the whole curve
-usually appears within a couple of seconds even for large files.
+usually appears within a couple of seconds even for large files. Each
+sample covers a WINDOW, not an instant, and the line is drawn as a step
+across it — so the trace ends where the content ends: a 10-second file
+draws to 10.0 even though its last sample starts at 9.0, and it ends
+together with a **vmaf** overlay of the same file.
 
 **Scale** puts that line on a **linear** or a **log** y-axis (the choice is
 remembered per browser). Either way the axis is never Plotly's auto-range: it
