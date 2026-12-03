@@ -443,16 +443,30 @@ the Log tab's `bitrate.log`. The endpoints are `POST /v1/bitrate`,
 
 **vmaf** (shown only when the chosen file lives in the **output** volume)
 brings the quality number onto the same plot. Every output file fass
-creates has a row in the vmaf ledger; when a scoring job (the FFmpeg
+creates has a row in the scores ledger; when a scoring job (the FFmpeg
 tab's **vmaf** button) has rated this file, the button adds the score as a second line on a
 right-hand **0–100** axis — its per-frame values are stamped to seconds
 with the file's fps, so bitrate and quality share the file-time axis (the
 legend names the model version it was scored with; scores longer than
 4000 points are thinned, honestly reported). If the file has no score
 yet, the popup prompts: **run vmaf first**. A re-encode of the same
-output resets its row — the old score describes the old bytes — and when
-the database cannot be read the popup says exactly that instead of
-guessing.
+output resets its row — both score kinds, the old ones describe the old
+bytes — and when the database cannot be read the popup says exactly that
+instead of guessing.
+
+**vca** (also output files only) pairs the bitrate with the video's
+**complexity**: when a VCA run (the Files tab's right-click **vca**) has
+analysed this file, the button adds its E curve — per-frame mean
+normalized low-pass DCT energy — as a line on its own right-hand axis
+(E is a complexity measure, not a 0–100 quality score, so it never
+shares the vmaf axis), seconds-stamped exactly like the vmaf overlay. A
+finished run keeps its CSV in the scores volume (`<uuid4>_vca.csv`) and
+stamps the same ledger row the button reads; if no analysis was kept for
+this file the popup prompts: **run vca first** — and once more an
+unreadable database is reported as such, never as "not computed". The
+startup sweep and the lazy check on read purge orphans of **both**
+kinds: a vanished output takes its row and its score files with it, a
+vanished score file downgrades only its own flag.
 
 ## Info / Log tab — four views
 

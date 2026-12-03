@@ -461,11 +461,14 @@ curl -s -X POST http://localhost:8000/v1/vmaf \
 
 The score is kept in the scores volume as `<uuid4>_vmaf.json` and appended to
 `master.txt`; a scores remote mapping gets both files after every score
-(best-effort). A kept score also stamps the **vmaf ledger** (the `vmaf`
-table — one row per output file fass creates, keyed by output file name):
-the distorted file's row becomes computed, with the score file name and
-the model version it was scored with (the Bitrate tab's **vmaf** button
-reads that row).
+(best-effort). A kept score also stamps the **scores ledger** (the `scores`
+table — schema version 4, renamed from `vmaf`; one row per output file fass
+creates, keyed by output file name): the distorted file's row becomes
+computed on the **vmaf** side (`vmaf`, `vmaf_file`, `vmaf_version` = the
+model it was scored with — the Bitrate tab's **vmaf** button reads that
+row). The same row carries the **vca** side, stamped by `POST /v1/vca`.
+Re-creating an output resets **both** kinds — every stored score of a
+rebuilt file is stale.
 
 **Chain selection and provenance** — probing picks the filter chain
 automatically from an 8-branch matrix over interlace × size (yadif
@@ -553,12 +556,14 @@ and the live attempt's process group is killed. A finished job is a no-op.
 
 ### `GET /v1/vmaf/record?file=<output file name>`
 
-The vmaf-ledger row for one output file — what the Bitrate tab's **vmaf**
+The scores-ledger row for one output file — what the Bitrate tab's **vmaf**
 button checks. The ledger holds one row per output file fass creates
-(output + input file name, the `vmaf` flag; a finished VMAF job adds the
-score file name + model version; re-creating an output resets its flag).
+(output + input file name, both score kinds; a finished VMAF job adds the
+score file name + model version; re-creating an output resets both flags).
+The row is returned whole, so the vca trio rides along.
 → `{"found": true, "db": true, "output_name": …, "input_name": …,
-"vmaf": true|false, "vmaf_file": "<uuid4>_vmaf.json", "vmaf_version": …}`
+"vmaf": true|false, "vmaf_file": "<uuid4>_vmaf.json", "vmaf_version": …,
+"vca": true|false, "vca_file": "<uuid4>_vca.csv", "vca_version": …}`
 or `{"found": false, "db": true|false}` — `db: false` means the database
 could not be read (never reported as "not computed").
 
@@ -687,8 +692,18 @@ curl -s -X POST http://localhost:8000/v1/vca \
 Errors: **400** bare-name problems / no video stream / a rule conflict
 the request asked to be told about; **404** file not in that volume;
 **502** pinned `gpu` without an eligible GPU; **503** no ffmpeg or the
-output folder not mounted (the CSV workdir lives there, deleted with
-the job).
+output folder not mounted.
+
+A finished run **keeps** its analysis (2026-12-03, like the VMAF score):
+the CSV is copied to the scores volume as `<uuid4>_vca.csv`, gets a
+`master.txt` line and rides the best-effort scores remote upload, and
+the result carries `score_file` — `null` with a human `warning` when
+the volume refused the copy (a failed save never fails the analysis:
+the series is in the response either way). An **output** file also
+stamps the scores ledger's vca side (`vca: true`, `vca_file`,
+`vca_version` = the filter used) — the Bitrate tab's **vca** button
+reads that row; an input run keeps its CSV but never stamps (the
+ledger is keyed by produced files).
 
 ### `GET /v1/vca/{job_id}`
 
@@ -696,15 +711,46 @@ Poll the job: `status` `queued` → `analyzing` (live "N frames,
 HH:MM:SS" progress + percent, the vmaf pattern) → `done` / `error` /
 `cancelled`. The finished `result` carries the series stats
 (`frames`, `e_mean`/`e_max`, `h_mean`/`h_max`, `fps`, `elapsed`, the
-filter/mode/notes actually used) and `chart`: the complete
-self-contained HTML page (E above h, shared axis, hover crosshair)
-the Info tab loads into its sandboxed iframe.
+filter/mode/notes actually used), the kept score (`score_file`,
+`warning`) and `chart`: the complete self-contained HTML page (E above
+h, shared axis, hover crosshair) the Info tab loads into its sandboxed
+iframe.
 
 ### `POST /v1/vca/{job_id}/cancel`
 
 Stop a running job: the worker's flag is set and the live ffmpeg
 process group is killed (TERM, then KILL). A finished job is a no-op.
 → `{"cancelled": true|false, "status": …}`
+
+### `GET /v1/vca/record?file=<output file name>`
+
+The scores-ledger row for one output file — what the Bitrate tab's
+**vca** button checks before asking for data. The row is returned
+whole (see `GET /v1/vmaf/record`); the UI's gate is `found && vca`, so
+a present row with `vca: false` means "the file is known, no analysis
+kept" and the popup says **run vca first**. `db: false` when the
+database is unreachable — never dressed up as "not computed". No row →
+`{"found": false, "db": true}`.
+
+### `GET /v1/vca/data?file=<output file name>`
+
+The stored analysis shaped for the Bitrate tab's overlay: per-frame
+`{t, e, h}` with file-time stamps derived from the file's fps
+(`time_axis: "frames"` + frame ordinals when fps is unknown — never a
+fake timeline), plus the series stats and the kept file/version names.
+E is the complexity curve — the natural pair of the bitrate trace (h
+rides along so the chart can add it without a new round trip).
+Analyses longer than 4000 frames are stride-downsampled (`stride`,
+`frames_total` reported, the last frame always kept). If the ledger
+says computed but the CSV is gone or unreadable, the row is downgraded
+to not-computed and the answer is `found: false` (the same lazy orphan
+hygiene as the startup reconcile); a stored `vca_file` is opened only
+when its name matches `<uuid4>_vca.csv` exactly (anything
+traversal-looking is refused and downgrades).
+→ `{"found": true, "db": true, "score_file": …, "vca_version": …,
+"time_axis": "seconds"|"frames", "fps": …, "frames_total": …,
+"stride": …, "stats": {…}, "frames": [{"t": 0.0, "e": 0.4231,
+"h": 0.0112}, …]}`
 
 ---
 
@@ -1029,7 +1075,8 @@ when the build carries no reference.
 ## 18. Database (PostgreSQL)
 
 The PostgreSQL mirror of the settings and the whole Runs-tab history
-(schema: `schema_version`, `settings`, `runs`, `run_logs`, `workers`).
+(schema: `schema_version`, `settings`, `runs`, `run_logs`, `workers`,
+`meta`, `scores`).
 The files stay the **primary** store — every setting change and every run
 record is dual-written to the database; a lost database never blocks or
 loses anything, so all three endpoints are **fail-open: always 200, with
@@ -1050,7 +1097,7 @@ up→down, silent recovery).
 
 ```json
 {"ok": true, "detail": "connected to ffmpeg_assisstant@fass-db:5432 as ffmpeg",
- "schema_version": 2}
+ "schema_version": 4}
 ```
 
 ### `POST /v1/db/check`
@@ -1074,8 +1121,9 @@ missing driver.
 {"ok": true,
  "detail": "connected to ffmpeg_assisstant@fass-db:5432 as ffmpeg",
  "tables": {"schema_version": true, "settings": true, "runs": true,
-            "run_logs": true, "workers": true, "meta": true},
- "schema_version": 2, "db_major_version": "1.618033", "workers": 1}
+            "run_logs": true, "workers": true, "meta": true,
+            "scores": true},
+ "schema_version": 4, "db_major_version": "1.618033", "workers": 1}
 ```
 
 ### `POST /v1/db/connect`
