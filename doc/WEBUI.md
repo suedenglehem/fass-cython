@@ -372,6 +372,73 @@ curl -s http://127.0.0.1:8000/v1/streams/play2 \
 
 Stop it with the ordinary `POST /v1/runs/{run_id}/stop`.
 
+## Bitrate tab — the rate of one file, in real time
+
+**Look in** + **File** (free text with suggestions from that volume; right-click
+any video file in the Files tab → **bitrate** to jump here and start) +
+**Interval** (the seconds each point averages over — blank = 1 s) + **Limit**
+(how long to watch — blank/0 = the whole file) + **From (s)** (skip this many
+seconds and measure from there — blank/0 = from the top). **Start** begins,
+**Stop** ends it early, **Clear** empties the graph. Below them: the tiles (current / min /
+max / mean / samples / elapsed) and a Plotly line that grows as the samples
+arrive — the graph draws itself while the stream plays out.
+
+**Scale** puts that line on a **linear** or a **log** y-axis (the choice is
+remembered per browser). Either way the axis is never Plotly's auto-range: it
+keeps a margin around the trace and snaps both ends to round numbers, and it
+writes the window it chose into the axis title — `bitrate (b/s, 1.1M–1.4M)`,
+so a flat 1.2 Mb/s file reads as a flat line at a readable height instead of a
+rail at the bottom of a 0–10 Mb/s axis. Log is for the spiky case: it keeps a
+200 kb/s dip and a 20 Mb/s peak on one plot, which means its window snaps
+outward to `{1,2,5}×10ⁿ` (`bitrate (b/s, log, 100k–5M)`) and needs positive
+samples — a 0 sample is left out of the window, since a log axis cannot draw
+one.
+
+**Axis min** / **Axis max** override that automatic window with one you type —
+`250k` and `300k` (or `250000`/`300000`, `2.5M`, `1.5mbit/s`, suffixes and
+spaces both fine) — for the case the round-number window hides: a 250 kb/s
+file that swings 3 % looks flat between 100k and 500k, and is a readable slope
+between 250k and 300k. The override is the VIEW only (the tiles, the samples
+and the note stay the measured numbers), a trace that leaves the window is
+clipped out of sight on purpose, the title says so —
+`bitrate (b/s, manual 250k–300k)` — and clearing both fields hands the axis
+back. Typing only one bound keeps the automatic end opposite it, so **Axis
+min** = `250k` lifts the floor without pinning the ceiling. Invalid input
+(negative, a log axis asked to reach 0, a max below a min) is named next to
+the fields and the automatic window stays, and a typed window that no sample
+falls inside falls back too, with a word about it — a flat line the numbers
+do not support is worse than a wide axis. The window is not remembered
+between sessions: a stale clip would silently hide the next file.
+
+**From (s)** starts the measurement inside the file, so the interesting
+minute of a long one is the part you watch (and the part ffmpeg reads — the
+seek goes before `-i`). Because the rewrap copies, the cut can only land on a
+keyframe, so the second you type is the second you ASK for: the run reports
+the position it really started from — in the status line, in the closing note
+and in `start_effective_s` — and the x axis (`file time (s)`) keeps the
+file's own seconds, so a run from 97 s plots at 97 s and the elapsed tile
+still counts the 42 seconds it actually measured. A start with nothing after
+it is refused with the file's length instead of drawing an empty graph, and a
+live source has no position to seek to, so a start time belongs to files.
+
+What is measured: the file's **first video track** is losslessly rewrapped to
+MPEG-TS in a pipe (`-map 0:v:0 -c copy`, no audio, no re-encode) and tsduck's
+`bitrate_monitor` reports the rate over each wall-clock interval, with the
+pipe paced to the stream's own PCR timeline (`-P regulate`).
+
+Two consequences the pane repeats, because both surprise people:
+
+- **it costs real time** — a 30 s limit waits 30 s (the pacing is what makes
+  the number a bitrate at all; an unpaced copy-speed pipe measures 0);
+- the number is the rate **inside the TS container**, a few percent above the
+  elementary-stream rate (more at low bitrates) — and it is the rate of the
+  window being watched, not the file's average.
+
+`bitrate_monitor` needs TSDuck, which the docker image ships (`tsp`,
+`tsanalyze`); a build without it answers honestly instead of drawing an empty
+graph. The endpoints are `POST /v1/bitrate`, `GET /v1/bitrate/{job_id}`,
+`POST /v1/bitrate/{job_id}/cancel` ([API §6](API.md#6-bitrate-visualisation-vviz)).
+
 ## Info / Log tab — four views
 
 A radio switch picks the view:

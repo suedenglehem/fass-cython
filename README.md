@@ -286,6 +286,7 @@ page → [WEBUI.md](doc/WEBUI.md).** What is where, in one line each:
 | **Files** | the `/input` + `/output` panes (name / size / date, disk free) and the right-click menu: as input, to input, clipboard, ffprobe, mediainfo, first frame, vca |
 | **Runs** | the executed-command table — status, exit, search, stop and the per-run actions |
 | **Player** | http-served HLS / DASH in the browser with the bundled shaka player: live / vod badges, play / stop, the play2 lane |
+| **Bitrate** | one file's rate in real time: the first video track rewrapped to TS in a pipe and sampled by tsduck's `bitrate_monitor`, plotted live (min / max / mean, linear or log axis on a margined round-number window or one you type, from any second of the file, Stop anytime) |
 | **Info / Log** | four views: **Media info** (ffprobe JSON, TSAnalyze, Bitrate, VCA), **Run log**, **Prompts**, **Presets** |
 | **RAG** | query the documentation service behind the RAG evidence; **rag help** opens the full `ffmpeg -h full` page in a new tab |
 | **Config** | the deployment settings (folders, ports, LLM, database, GPU, API key, timeouts) with Save / Apply |

@@ -567,6 +567,59 @@ curl -s -X POST http://localhost:8000/v1/vviz \
   -d '{"target": "output", "file": "output_720p.ts"}'
 ```
 
+**Real-time bitrate (the Bitrate tab)** — the three endpoints below sample
+the rate of a file WHILE it plays out, instead of averaging the whole file
+afterwards. ffmpeg losslessly rewraps the file's **first video track**
+(`-map 0:v:0 -c copy -f mpegts`, no audio, no re-encode) into an MPEG-TS
+pipe; TSDuck's `bitrate_monitor` reports one JSON sample per interval and
+`-P regulate` paces the pipe to the stream's own PCR timeline.
+
+That pacing is what makes the number mean something — an unpaced copy-speed
+pipe reports `0` — and it means **the measurement costs real time**: a
+30-second run takes 30 seconds of wall clock. The rate is the track's rate
+*inside* the TS container, a few percent above the elementary-stream rate
+(measured +2.9 % at 9 Mb/s, +7.9 % at 1.1 Mb/s) and not the file average.
+
+### `POST /v1/bitrate`  → **202**
+
+Starts a monitoring job. `interval_s` (0.2–10, default = `bitrate.interval_s`,
+1.0) is the wall-clock interval `bitrate_monitor` averages over *and* how
+often it reports; `limit_s` (0–21600, default = `bitrate.limit_s`, 0 = the
+whole file) bounds the run; `start_s` (0–86400, default = `bitrate.start_s`)
+starts the run inside the file (ffmpeg `-ss` before `-i`, so the head is not
+read). With `-c copy` the cut is keyframe-bound, so the real position is
+measured, not assumed: the job carries `start_s` (what you asked for) *and*
+`start_effective_s` (where it landed), and every sample's `t` is the file's
+own second. Answers **503** when `tsp` is not installed on the build (the
+dockerless builds), **400** when the file has no video track, the name is not
+a bare basename, or `start_s` leaves nothing after it (the message carries
+the file's length), **404** when the file is not in that volume, **502** when
+ffprobe fails.
+
+```sh
+curl -s -X POST http://localhost:8000/v1/bitrate \
+  -H 'content-type: application/json' \
+  -d '{"target": "input", "file": "clip.mp4", "interval_s": 1, "limit_s": 30}'
+```
+
+### `GET /v1/bitrate/{job_id}?since=N`
+
+The poll. `since` is how many samples the client already has — only the
+newer ones come back (`sent_from` / `sample_count` are the cursors). While
+it runs: `status: "queued" → "monitoring"`, each poll carrying `samples[]`
+of `{t, bps, net, status}` (`t` in the file's own seconds), plus
+`current_bps`. At the end: `stats` (`samples`, `min_bps`, `max_bps`,
+`mean_bps`, `last_bps`, `elapsed_s`, `t0_s` — the position the run really
+started from, `ended_by` = `eof` | `limit` | `stop`) or `error`. The y-axis
+window is the client's business: nothing here clips it. 404 for an unknown
+id.
+
+### `POST /v1/bitrate/{job_id}/cancel`
+
+The tab's **Stop**: sets the worker's flag *and* kills the live `tsp`/ffmpeg
+pair, so a source that stops delivering cannot hold the job open. A settled
+job answers `{"cancelled": false, "status": …}`.
+
 ---
 
 ## 7. Video complexity (VCA)
