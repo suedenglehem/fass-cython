@@ -372,16 +372,21 @@ curl -s http://127.0.0.1:8000/v1/streams/play2 \
 
 Stop it with the ordinary `POST /v1/runs/{run_id}/stop`.
 
-## Bitrate tab — the rate of one file, in real time
+## Bitrate tab — the true rate profile of one file
 
-**Look in** + **File** (free text with suggestions from that volume; right-click
-any video file in the Files tab → **bitrate** to jump here and start) +
-**Interval** (the seconds each point averages over — blank = 1 s) + **Limit**
-(how long to watch — blank/0 = the whole file) + **From (s)** (skip this many
-seconds and measure from there — blank/0 = from the top). **Start** begins,
-**Stop** ends it early, **Clear** empties the graph. Below them: the tiles (current / min /
-max / mean / samples / elapsed) and a Plotly line that grows as the samples
-arrive — the graph draws itself while the stream plays out.
+There is no file field here any more: right-click any video file in the
+Files tab → **graph br** and the pane lands here with that file chosen
+(the label names it and its volume) — and **Clear** never clears the
+choice, it resets only the settings. Settings on one line: **Interval**
+(the seconds each point covers — blank = 1 s, shorter = a spikier line) +
+**Limit** (measure this many seconds of content — blank/0 = the whole
+file) + **From (s)** (start the window grid at this exact second — blank/0
+= from the top; packet stamps are read, so 97 means 97) + **Scale** +
+**Axis min** / **Axis max**. **Start** begins, **Stop** ends it early
+(the samples it gathered stay), **Clear** empties the graph. Below them:
+the tiles (current / min / max / mean / samples / elapsed) and the Plotly
+line — the packet timeline is read at file speed, so the whole curve
+usually appears within a couple of seconds even for large files.
 
 **Scale** puts that line on a **linear** or a **log** y-axis (the choice is
 remembered per browser). Either way the axis is never Plotly's auto-range: it
@@ -410,34 +415,40 @@ falls inside falls back too, with a word about it — a flat line the numbers
 do not support is worse than a wide axis. The window is not remembered
 between sessions: a stale clip would silently hide the next file.
 
-**From (s)** starts the measurement inside the file, so the interesting
-minute of a long one is the part you watch (and the part ffmpeg reads — the
-seek goes before `-i`). Because the rewrap copies, the cut can only land on a
-keyframe, so the second you type is the second you ASK for: the run reports
-the position it really started from — in the status line, in the closing note
-and in `start_effective_s` — and the x axis (`file time (s)`) keeps the
-file's own seconds, so a run from 97 s plots at 97 s and the elapsed tile
-still counts the 42 seconds it actually measured. A start with nothing after
-it is refused with the file's length instead of drawing an empty graph, and a
-live source has no position to seek to, so a start time belongs to files.
+**From (s)** starts the window grid inside the file, so the interesting
+minute of a long one is the part you watch. Because the packet timestamps
+are read directly, nothing "lands" on a keyframe: **the second you type is
+the second you get** — the grid starts exactly there, `start_effective_s`
+echoes it, and the x axis (`file time (s)`) keeps the file's own seconds,
+so a run from 97 s plots at 97 s and the elapsed tile counts only the
+seconds it actually measured. A start with nothing after it is refused
+with the file's length instead of drawing an empty graph, and a live
+source has no position to start from, so a start time belongs to files.
 
-What is measured: the file's **first video track** is losslessly rewrapped to
-MPEG-TS in a pipe (`-map 0:v:0 -c copy`, no audio, no re-encode) and tsduck's
-`bitrate_monitor` reports the rate over each wall-clock interval, with the
-pipe paced to the stream's own PCR timeline (`-P regulate`).
+What is measured: the file's **first video track** is read directly —
+ffprobe reports every packet (`packet=pts_time,dts_time,size`) and each
+interval sums the sizes of the packets that PTS into it, ×8 over the
+interval: the true b/s of that window, dips and spikes and all. No
+re-encode, no rewrap, no pacing, no wall-clock waiting — the numbers are
+the file's own packet bytes on the file's own timeline, gathered in one
+sequential read pass. A failed probe or measurement shows ONE plain
+sentence in the pane; the raw error and the exact ffprobe command go to
+the Log tab's `bitrate.log`. The endpoints are `POST /v1/bitrate`,
+`GET /v1/bitrate/{job_id}`, `POST /v1/bitrate/{job_id}/cancel`
+([API §6](API.md#6-bitrate-visualisation-vviz)).
 
-Two consequences the pane repeats, because both surprise people:
-
-- **it costs real time** — a 30 s limit waits 30 s (the pacing is what makes
-  the number a bitrate at all; an unpaced copy-speed pipe measures 0);
-- the number is the rate **inside the TS container**, a few percent above the
-  elementary-stream rate (more at low bitrates) — and it is the rate of the
-  window being watched, not the file's average.
-
-`bitrate_monitor` needs TSDuck, which the docker image ships (`tsp`,
-`tsanalyze`); a build without it answers honestly instead of drawing an empty
-graph. The endpoints are `POST /v1/bitrate`, `GET /v1/bitrate/{job_id}`,
-`POST /v1/bitrate/{job_id}/cancel` ([API §6](API.md#6-bitrate-visualisation-vviz)).
+**vmaf** (shown only when the chosen file lives in the **output** volume)
+brings the quality number onto the same plot. Every output file fass
+creates has a row in the vmaf ledger; when a scoring job (the FFmpeg
+tab's **vmaf** button) has rated this file, the button adds the score as a second line on a
+right-hand **0–100** axis — its per-frame values are stamped to seconds
+with the file's fps, so bitrate and quality share the file-time axis (the
+legend names the model version it was scored with; scores longer than
+4000 points are thinned, honestly reported). If the file has no score
+yet, the popup prompts: **run vmaf first**. A re-encode of the same
+output resets its row — the old score describes the old bytes — and when
+the database cannot be read the popup says exactly that instead of
+guessing.
 
 ## Info / Log tab — four views
 

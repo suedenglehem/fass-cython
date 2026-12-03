@@ -286,7 +286,7 @@ page → [WEBUI.md](doc/WEBUI.md).** What is where, in one line each:
 | **Files** | the `/input` + `/output` panes (name / size / date, disk free) and the right-click menu: as input, to input, clipboard, ffprobe, mediainfo, first frame, vca |
 | **Runs** | the executed-command table — status, exit, search, stop and the per-run actions |
 | **Player** | http-served HLS / DASH in the browser with the bundled shaka player: live / vod badges, play / stop, the play2 lane |
-| **Bitrate** | one file's true rate profile, chosen in the Files tab (right-click → **graph br**): ffprobe reads every packet of the first video track and reports the real b/s of each interval — dips and spikes and all, no re-encode and no pacing (min / max / mean, linear or log axis on a margined round-number window or one you type, exact start second, Stop anytime) |
+| **Bitrate** | one file's true rate profile, chosen in the Files tab (right-click → **graph br**): ffprobe reads every packet of the first video track and reports the real b/s of each interval — dips and spikes and all, no re-encode and no pacing (min / max / mean, linear or log axis on a margined round-number window or one you type, exact start second, Stop anytime); output files with a stored score also get a **vmaf** button — VMAF (0–100) on a second axis, same time axis, or a "run vmaf first" prompt) |
 | **Info / Log** | four views: **Media info** (ffprobe JSON, TSAnalyze, Bitrate, VCA), **Run log**, **Prompts**, **Presets** |
 | **RAG** | query the documentation service behind the RAG evidence; **rag help** opens the full `ffmpeg -h full` page in a new tab |
 | **Config** | the deployment settings (folders, ports, LLM, database, GPU, API key, timeouts) with Save / Apply |

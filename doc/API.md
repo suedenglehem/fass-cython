@@ -459,9 +459,13 @@ curl -s -X POST http://localhost:8000/v1/vmaf \
 # {"job_id": "…"}   (202)
 ```
 
-The score is kept in the scores volume as `<uuid4>.json` and appended to
+The score is kept in the scores volume as `<uuid4>_vmaf.json` and appended to
 `master.txt`; a scores remote mapping gets both files after every score
-(best-effort).
+(best-effort). A kept score also stamps the **vmaf ledger** (the `vmaf`
+table — one row per output file fass creates, keyed by output file name):
+the distorted file's row becomes computed, with the score file name and
+the model version it was scored with (the Bitrate tab's **vmaf** button
+reads that row).
 
 **Chain selection and provenance** — probing picks the filter chain
 automatically from an 8-branch matrix over interlace × size (yadif
@@ -546,6 +550,30 @@ human-readable steps).
 Stop a running job: the worker's flag is set (no further chain is started)
 and the live attempt's process group is killed. A finished job is a no-op.
 → `{"cancelled": true|false, "status": …}`
+
+### `GET /v1/vmaf/record?file=<output file name>`
+
+The vmaf-ledger row for one output file — what the Bitrate tab's **vmaf**
+button checks. The ledger holds one row per output file fass creates
+(output + input file name, the `vmaf` flag; a finished VMAF job adds the
+score file name + model version; re-creating an output resets its flag).
+→ `{"found": true, "db": true, "output_name": …, "input_name": …,
+"vmaf": true|false, "vmaf_file": "<uuid4>_vmaf.json", "vmaf_version": …}`
+or `{"found": false, "db": true|false}` — `db: false` means the database
+could not be read (never reported as "not computed").
+
+### `GET /v1/vmaf/data?file=<output file name>`
+
+The stored score shaped for the Bitrate tab's second axis: per-frame
+VMAF with file-time stamps derived from the file's fps (`time_axis:
+"frames"` + frame ordinals when fps is unknown — never a fake timeline),
+plus the pooled metrics, model version and score file name. Scores longer
+than 4000 frames are stride-downsampled (`stride`, `frames_total`
+reported). If the ledger says computed but the score file is gone, the
+row is downgraded to not-computed and the answer is `found: false`.
+→ `{"found": true, "db": true, "score_file": …, "vmaf_version": …,
+"time_axis": "seconds"|"frames", "fps": …, "frames_total": …,
+"stride": …, "pooled": {…}, "frames": [{"t": 0.0, "v": 97.4}, …]}`
 
 ---
 
