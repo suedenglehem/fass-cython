@@ -337,13 +337,43 @@ instead).
 curl -s -X POST http://localhost:8000/v1/runs/<run_id>/rerun | jq '.run.id'
 ```
 
+### `POST /v1/runs/nohup`
+
+Run the COMMAND field's text as a **detached nohup script** (the Execute
+tab's Command-card **nohup** button). Body:
+
+| field | meaning |
+|---|---|
+| `command` | the command-line text, verbatim (multi-line allowed — it becomes the script body; 1…65536 chars). **Not** an argv array and never ffmpeg-validated — it is the user's own script |
+
+The text is written to the runs dir as `<run-id>.sh` (`#!/bin/sh`, 0755);
+`<run-id>.log` is **opened with the script itself first** (the
+`cat <id>.sh > <id>.log` step, before the fire — the log states what it is
+about before a single line of output), then the script runs detached as
+`nohup <id>.sh >> <id>.log 2>&1 &` in its own process group, cwd = the
+output dir. No wall cap — nohup exists to outlive one. Returns the new run
+record (`kind: "nohup"`): `status` is `running` while the script lives,
+then `success` / `error` / `stopped` once it ends (the Runs tab renders any
+finished one as **ended**). 403 when execution is disabled
+(`FASS_ALLOW_EXECUTE`), 422 for an empty command. **Not supported on
+Windows** — `nohup` is a POSIX utility, the spawn has nothing to exec
+there ([Windows deployment](Deployment.md#windows-deployment)).
+
+```sh
+curl -s -X POST http://localhost:8000/v1/runs/nohup \
+  -H 'content-type: application/json' \
+  -d '{"command": "ffmpeg -re -stream_loop -1 -i /input/loop.ts -c copy -f mpegts udp://239.0.0.1:5000"}'
+```
+
 ### `POST /v1/ffmpeg/stop-all`
 
-**Emergency stop** (the Config tab's red button): kill every ffmpeg process
-fass owns — the tracked run attempts, the VMAF job's current attempt, then a
-`/proc` sweep for strays (in a container: every ffmpeg there; on a bare
-host: only fass's own descendants, never the user's unrelated ffmpeg). No
-confirmation, by design.
+**Emergency stop** (the Config tab's red **⏻ Stop processes** button): kill
+every ffmpeg process fass owns — the tracked run attempts, the VMAF job's
+current attempt — **and every nohup script the nohup button fired** (their
+pids are kept in memory for exactly this; the detail reports "N of them
+nohup script(s)" when scripts were involved), then a `/proc` sweep for
+strays (in a container: every ffmpeg there; on a bare host: only fass's own
+descendants, never the user's unrelated ffmpeg). No confirmation, by design.
 
 ```sh
 curl -s -X POST http://localhost:8000/v1/ffmpeg/stop-all

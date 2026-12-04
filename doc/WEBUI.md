@@ -113,9 +113,20 @@ The workhorse: a natural-language request in, a validated command out.
   ([play2](#play2--live-side-by-side-sbs-hls)). Enabled with bare
   filenames in both fields (the vmaf gate); while the stream runs
   the button is **Stop** (danger) and stops the run.
-- **Enter** — expert path, skips the NLU: prefills an editable
+- **Cmd** — expert path, skips the NLU: prefills an editable
   `ffmpeg -i … -o …` skeleton from the input/output fields; **Generate**
   then validates it as a raw command.
+- **nohup** — a small button on the **Command** card (present when
+  execution is enabled), beside copy / set: runs the command line as a
+  **detached nohup script** — the text is written to the run's `<id>.sh`,
+  the log `<id>.log` **opens with the script itself** (the log states what
+  it is about before a single line of output), then the script runs
+  `nohup <id>.sh >> <id>.log 2>&1 &` and outlives the page (cwd = the
+  output dir). This is the user's own command line — **never
+  ffmpeg-validated**. It lands in the **Runs tab** as its own row:
+  **running** while it lives, **ended** after; the row's stop or
+  **⏻ Stop processes** ends it. **Not supported on Windows** — `nohup` is
+  a POSIX utility ([Windows deployment](Deployment.md#windows-deployment)).
 - **Mediainfo** — ffprobe + mediainfo for the input (needs an input and
   an *empty* instruction); the result opens in Info / Log.
 - **Batch mode** — a `*` in **Input video** turns Generate into a batch
@@ -154,7 +165,7 @@ The workhorse: a natural-language request in, a validated command out.
     first file that does not end `success`** (the stop is shown in the
     Runs tab). While the batch is armed, **Run now** re-runs it in
     order. **Clear**, the ✕ on the batch banner, or a fresh
-    single-file generation disarms the batch; *Enter* and *Mediainfo*
+    single-file generation disarms the batch; *Cmd* and *Mediainfo*
     are disabled while a pattern stands in the Input field.
 - **Clear** — clears only the **generated** part: the command card with
   all its messages (WHAT IT DOES, defaults, warnings, validation), the
@@ -256,7 +267,9 @@ list), and **↻ refresh**:
   **failed** (red); one exception: a **stopped** play2 live job (the
   Player-tab side-by-side stream) is not an error — it renders in
   **blue** (light violet in the kitty theme); every other stopped run
-  stays red;
+  stays red. A **nohup** row (the Execute tab's detached script) is not
+  a failure either: **running** while the script lives, then **ended**
+  (info colour, never red); it has no rerun button;
 - **output** — a link: http-served runs go to the **Player** tab,
   ordinary runs to the raw file;
 - **log** — the run's log inline; **stop** — kills a running command.
@@ -676,10 +689,11 @@ Sections, top to bottom:
   Apply will create). At startup, a configured folder that is missing
   on the host raises an error banner and switches the user to this tab.
 - **Process control** (the tab's very bottom, every deployment) —
-  **⏻ Stop ffmpeg processes** (danger, no confirmation,
+  **⏻ Stop processes** (danger, no confirmation,
   `POST /v1/ffmpeg/stop-all`) — the emergency stop: kills every ffmpeg
-  fass launched (FFmpeg-tab runs + vmaf scoring) and every stray
-  ffmpeg process. The per-run stop is narrower: the Runs tab / a stream
+  fass launched (FFmpeg-tab runs + vmaf scoring), every **nohup** script
+  the nohup button fired (their pids are kept in memory for exactly
+  this), and every stray ffmpeg process. The per-run stop is narrower: the Runs tab / a stream
   row stops ONE run — SIGTERM its exact process group, SIGKILL after
   ~5 s if it survives. Beside the button: **ffmpeg process max time
   (seconds)** (default 21 600 = 6 h, 0 = unlimited) — the hard wall

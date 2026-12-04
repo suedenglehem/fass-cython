@@ -121,8 +121,8 @@ audio with song.mp3" and "watermark it with a and b" work.
   scripts under `/opt/multistaged/` (`twopass_x265.sh`,
   `twopass_nvenc.sh`, `twopass_av1.sh`, and a `vidstab.sh` wrapper;
   VOD-only, exactly two stages, see `/opt/multistaged/README.md` for
-  usage). Note: 9.0.2's `hevc_nvenc` has no `-pass`, so the nvenc
-  script is a SINGLE invocation with `-multipass qres`
+  usage). Note: the `hevc_nvenc` here (base ≥9.1) has no `-pass`, so
+  the nvenc script is a SINGLE invocation with `-multipass qres`
   (quarter-resolution analysis) rather than two.
 - **Encrypted VOD output** — HLS **AES-128** and DASH **CENC AES-CTR**,
   keyed from the Config tab's "Shaka player" section (VOD only):
@@ -132,7 +132,7 @@ audio with song.mp3" and "watermark it with a and b" work.
     line 2 = the file path); the VOD HLS encode then uses
     `-hls_key_info_file /keys/keyinfo.txt`, so the playlist's
     `EXT-X-KEY` URI points at the app's own `/keys` route and a player
-    fetches and decrypts transparently — the 9.0.2 muxer writes ONE
+    fetches and decrypts transparently — the muxer writes ONE
     `EXT-X-KEY` with a constant all-zero IV for the whole playlist,
     which both ffmpeg and Shaka read back fine. **AES-128 with mpegts
     segments only** — SAMPLE-AES and fragmented-mp4 encryption are
@@ -153,7 +153,7 @@ audio with song.mp3" and "watermark it with a and b" work.
     fragmented mp4 (init segment + its chunk `.m4s` files concatenated)
     and read it with the BMFF demuxer's `-decryption_key <32 hex>`
     before `-i` (direct-command path; the old `-cenc_decryption_key`
-    no longer exists). Known 9.0.2 upstream limitation: the MPD
+    no longer exists). Still-true upstream limitation (audit 2026-12-04): the MPD
     carries no ContentProtection / `default_KID` / pssh box, so a
     player that needs them to pick the key will not find them in the
     manifest — the media still decrypts with the key.
@@ -282,7 +282,7 @@ page → [WEBUI.md](doc/WEBUI.md).** What is where, in one line each:
 
 | Tab | |
 |---|---|
-| **FFmpeg** | the workhorse: natural-language request in, validated command out; Execute / copy plus the **preflight**, **vmaf** and **play2** buttons |
+| **FFmpeg** | the workhorse: natural-language request in, validated command out; Execute / copy / **nohup** plus the **preflight**, **vmaf** and **play2** buttons |
 | **Files** | the `/input` + `/output` panes (name / size / date, disk free) and the right-click menu: as input, to input, clipboard, ffprobe, mediainfo, first frame, vca |
 | **Runs** | the executed-command table — status, exit, search, stop and the per-run actions |
 | **Player** | http-served HLS / DASH in the browser with the bundled shaka player: live / vod badges, play / stop, the play2 lane |
@@ -295,6 +295,13 @@ The REST endpoints behind every control are in [API.md](doc/API.md); the
 deployment-side behaviour the tabs surface (ports, `serve_http`, the log
 volume, GPU grants) is covered in
 [Docker deployment](doc/Deployment.md#docker-deployment).
+
+The **nohup** button runs the COMMAND field as a detached shell script —
+written to the runs dir as `<id>.sh`, logging to `<id>.log` (which opens
+with the script itself), listed in the **Runs** tab as running / ended —
+and **not supported on Windows** (`nohup` is a POSIX utility; see
+[Windows deployment](doc/Deployment.md#windows-deployment)).
+
 
 ## CLI
 

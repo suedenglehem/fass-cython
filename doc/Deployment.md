@@ -336,5 +336,9 @@ probe does not see.
   disabled — they are container features; the endpoints answer a
   graceful 503. Multicast probing degrades (no `ip` on Windows) —
   the Config tab's Streaming indicator reports it.
+- **nohup** is **not supported** — `nohup` is a POSIX utility that does
+  not exist on Windows: the Execute tab's **nohup** button and
+  `POST /v1/runs/nohup` (the detached-script run, 2026-12-04) are
+  docker/Linux-only — the spawn there finds nothing to exec.
 - Stream-host rewrite (the docker gateway placeholder) is a no-op.
 
