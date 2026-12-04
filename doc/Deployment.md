@@ -5,7 +5,8 @@ Part of the fass docs: [README.md](../README.md) (features, CLI, HTTP API, MCP) 
 
 ## Docker deployment
 
-fass packaged with FFmpeg 9.0 + NVIDIA hardware acceleration, in a single
+fass packaged with FFmpeg 9.1 (the `git-2026-12-03-2c28a8c` snapshot) +
+NVIDIA hardware acceleration, in a single
 container. The published image (`boris271142/fass:latest`) is **fully
 code-stripped**: it is built from the Cython-compiled wheel in the public
 dist (`fass-cython`) — the container ships the compiled binary modules

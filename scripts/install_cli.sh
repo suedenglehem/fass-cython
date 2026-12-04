@@ -8,7 +8,10 @@
 #                                python-build-standalone; glibc >= 2.17)
 #   <prefix>/bin/ffmpeg|ffprobe|ffplay|lib|share
 #                                the static release (GitHub
-#                                jrottenberg-ffmpeg-sm_75_120 static-v2) —
+#                                jrottenberg-ffmpeg-sm_75_120 static-v3 =
+#                                FFmpeg 9.1 line, git-2c28a8c, six extra
+#                                codec libs incl. davs2/xevd/zvbi/
+#                                fdk-xhe-aac/svtjpegxs/vvenc) —
 #                                fass finds these by itself: FASS_HOME/bin
 #                                is entry 2 of the binaries.py resolution
 #                                order (FASS_FFMPEG/FASS_FFPROBE env wins).
@@ -42,9 +45,9 @@ set -euo pipefail
 PY_URL="https://github.com/astral-sh/python-build-standalone/releases/download/20261124/cpython-3.12.16%2B20261124-x86_64-unknown-linux-gnu-install_only.tar.gz"
 PY_NAME="cpython-3.12.16+20261124-x86_64-unknown-linux-gnu-install_only.tar.gz"
 PY_SHA="6774c7f49ee21c1723f7ac91961a5bf9f3ee3ae6e4d82ff58bd358958b546461"
-FF_URL="https://github.com/suedenglehem/jrottenberg-ffmpeg-sm_75_120/releases/download/static-v2/ffmpeg-static-x86_64-linux-gnu.zip"
+FF_URL="https://github.com/suedenglehem/jrottenberg-ffmpeg-sm_75_120/releases/download/static-v3/ffmpeg-static-x86_64-linux-gnu.zip"
 FF_NAME="ffmpeg-static-x86_64-linux-gnu.zip"
-FF_SHA="2a0fb874bd84e86a806e5609dfa943650f193c170a9691edb9623fb7bba29adb"
+FF_SHA="2f20abf878a7e3b758cb7fb3953421fdada4926b08930f182792d675982bddb4"
 BUNDLE_URL="https://github.com/suedenglehem/jrottenberg-ffmpeg-sm_75_120/releases/download/cli-v2/fass-cli-bundle-v2.tar.gz"
 BUNDLE_NAME="fass-cli-bundle-v2.tar.gz"
 BUNDLE_SHA="ecda3d3ee51f545f03b025b76e60a44077b055673eebcf162dc195b2b1685198"

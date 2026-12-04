@@ -413,7 +413,7 @@ command order, as a standalone analysis:
   (the reference is the ground truth); fps / pixel-format mismatches are
   noted, not converted (resampling would distort the measurement)
 - **Metrics** — `psnr` and `ssim` on every build; `libvmaf` needs a build
-  that ships the filter (FFmpeg 7.0+ — present in the docker image's 9.0,
+  that ships the filter (FFmpeg 7.0+ — present in the docker image's 9.1,
   absent from 6.1.1; the plan discloses it as a warning). The VMAF model
   comes from `FASS_VMAF_MODEL` (a full path) or `FASS_VMAF_MODEL_DIR`
   (`vmaf_v0.6.1.pkl` / `vmaf_v0.6.1.json`); with neither set, the
