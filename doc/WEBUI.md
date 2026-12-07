@@ -392,6 +392,37 @@ linear/log scaling and the typed axis window, **From (s)**, what exactly is
 measured, and the **vmaf** / **vca** overlays with their ledger rules —
 lives on its own page → **[BITRATE.md](BITRATE.md)**.
 
+## Scores tab — one input, all its outputs, one chart
+
+Reached by right-clicking a file in the Files tab's **input** pane
+(**scores**) or by the **Scores** button on the Info / Log tab — the
+latter only while **Look In** says *input*. The tab asks the scores
+ledger for every output file fass derived from that one input and
+lists them: **filename** + a **ticker**. Ticked means a VMAF score is
+already stored (the sub-note carries the model version); unticked
+means not computed yet. Untick freely — the two buttons work only on
+what is ticked.
+
+- **Compute** starts a server-side **batch VMAF**: one pair at a time,
+  each ticked output scored against the input file, in the order
+  listed. Files that already have a score are **skipped** — the check
+  runs at each file's turn, so a score that landed while the batch was
+  waiting is honoured too. A failing pair is reported and the batch
+  continues; the finished line reads "N scored, M skipped, K failed".
+  Oversized or mismatched pairs raise the same honest 409 advisories
+  as the single-file **vmaf** button — read them, confirm once, the
+  batch proceeds. While a job runs the button doubles as a red
+  **Cancel**; the files that never got their turn report `cancelled`.
+- **Show** draws one **VMAF curve per ticked file** on a single 0–100
+  axis, with pooled mean/min tiles above — the same stored scores the
+  Bitrate tab plots, side by side. Comparing encodings of one source
+  is the whole point: **the best encoding is the highest curve.**
+
+`#scores` deep-links the tab. Like the single-file path, batch scores
+land in the scores volume (`<uuid4>_vmaf.json` + a `master.txt` line)
+and stamp the ledger, so the tickers — and the Bitrate tab's **vmaf**
+button — see them immediately.
+
 ## Info / Log tab — four views
 
 A radio switch picks the view:

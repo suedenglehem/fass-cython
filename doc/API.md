@@ -610,6 +610,64 @@ row is downgraded to not-computed and the answer is `found: false`.
 "time_axis": "seconds"|"frames", "fps": …, "frames_total": …,
 "stride": …, "pooled": {…}, "frames": [{"t": 0.0, "v": 97.4}, …]}`
 
+### `GET /v1/scores/outputs?input=<input file name>`
+
+The Scores tab's list: every ledger row derived from one input file, in
+output-name order. `input_name` is the input's basename recorded when
+fass created each output — rows from stream inputs, or whose input was
+already gone at finalize time, match nothing. Light on purpose: no
+frames, no pooled (Show reads those per file through
+`GET /v1/vmaf/data`). An empty `input` answers `found: true,
+"outputs": []`; a database that cannot be read answers `db: false`
+(200 — never dressed up as an empty list).
+→ `{"input": …, "found": true, "db": true, "outputs": [{"name": …,
+"path": …, "vmaf": true|false, "vmaf_file": …, "vmaf_version": …}, …]}`
+
+### `POST /v1/scores/compute`  → **202**
+
+Batch VMAF (the Scores tab's **Compute**): score each listed output
+against the reference input, **sequentially** — one scoring ffmpeg at
+a time, in the order listed — through the same model/mode machinery as
+`POST /v1/vmaf`. A pair whose ledger row already says computed is
+**skipped** ("already computed — nothing to do"); the check re-runs at
+each pair's turn, so a score that lands mid-batch is never re-scored.
+
+```sh
+curl -s -X POST http://localhost:8000/v1/scores/compute \
+  -H 'content-type: application/json' \
+  -d '{"input": "src.mp4", "outputs": ["out_a.mp4", "out_b.mp4"], "mode": "auto"}'
+```
+
+→ `{"job_id": …, "input": …, "mode": …, "total": 2, "pairs": [{"file":
+…, "status": "pending", "branch": …, "branch_label": …, "model": …},
+…]}` — errors mirror the single-pair route: 400 bare-name / playlist /
+stream rules on the input and every output, 404 when a file resolves
+in neither volume, 502 on a probe failure, 503 when the output volume
+is not writable, and **409** with `{"advisories": [{"file": …,
+"text": …}, …]}` (per-pair duration mismatches + one `>`4K reference
+entry) until the same body re-POSTs with `"confirm": true`. `mode`:
+`auto` (the GPU path only when `gpu.vmaf_gpu` is on) / `cpu` / `gpu`.
+
+### `GET /v1/scores/compute/{job_id}`
+
+The batch job's state: `status` `queued`/`scoring`/`done`/`error`/
+`cancelled`, the `stage` line (`"2/3 — out_b.mp4"` mid-batch, `"N
+scored, M skipped, K failed"` on the way out), `progress` /
+`progress_pct` / `done` / `total`, and each pair's public row
+(`file, status pending|scoring|done|skipped|error|cancelled, stage,
+progress_pct, error, model`; scored pairs add `pooled`, `score_file`,
+`elapsed`). The full libvmaf JSON never leaves the server. A failed
+pair is recorded and the batch continues; only an all-failed batch
+ends `error` ("every pair failed"). 404 `unknown scores job id`.
+
+### `POST /v1/scores/compute/{job_id}/cancel`
+
+Stops a running batch: the worker's flag is set (no further pair
+starts; the remaining `pending` pairs are marked `cancelled`) and the
+live attempt's process group is killed now. A finished job answers
+honestly. → `{"cancelled": true}` or `{"cancelled": false, "status":
+"done"}`; 404 `unknown scores job id`.
+
 ---
 
 ## 6. Bitrate visualisation (vviz)
