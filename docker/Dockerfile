@@ -29,7 +29,7 @@
 #   docker run --rm --entrypoint sh <tag> -c \
 #     'find / -xdev -path /proc -prune -o -name "*.py" -path "*fass*" -print | wc -l
 #      find /work -name "*.c" 2>/dev/null | wc -l'
-FROM boris271142/fass:v1.618033.2056a77-full
+FROM boris271142/fass:v1.618033.bda7a49-full
 
 # NB: keep the wheel's ORIGINAL filename — pip rejects a renamed .whl
 # ("not a valid wheel filename"), so it lands in /tmp/ under its own name.

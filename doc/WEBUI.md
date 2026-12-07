@@ -416,7 +416,12 @@ what is ticked.
 - **Show** draws one **VMAF curve per ticked file** on a single 0–100
   axis, with pooled mean/min tiles above — the same stored scores the
   Bitrate tab plots, side by side. Comparing encodings of one source
-  is the whole point: **the best encoding is the highest curve.**
+  is the whole point: **the best encoding is the highest curve.** The
+  graphs also come up **by themselves**: whenever the list shows
+  scored files — on open, after a load, when a batch finishes — their
+  curves draw without a click; **Show** stays for redrawing on demand.
+  If the bundled plotly library ever fails to load, the tiles still
+  carry the numbers and the note says so.
 
 `#scores` deep-links the tab. Like the single-file path, batch scores
 land in the scores volume (`<uuid4>_vmaf.json` + a `master.txt` line)
