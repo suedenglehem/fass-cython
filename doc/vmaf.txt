@@ -1,0 +1,120 @@
+VMAF v1 — FFmpeg commands and model selection
+============================================
+
+Scope
+-----
+Compare a reference video (ref.mp4) with a distorted/encoded video (dist.mp4) using the newer VMAF v1 models, not the older VMAF v0 model vmaf_v0.6.1.
+
+Requirements
+------------
+- FFmpeg built with the libvmaf filter.
+- libvmaf 3.2.0 or newer for VMAF v1 features. An older library cannot gain those features merely by loading a newer JSON model.
+- The VMAF v1 JSON model files, located in the Netflix VMAF repository under model/vmaf_v1.0.16/.
+- Use explicit model paths to avoid selecting the old default model.
+
+Model categories and filenames
+------------------------------
+There are three standard SDR categories: 1080p, smartphone, and 4K.
+There are four standard SDR model files because 4K has two variants.
+H means screen height: 3H means viewing from three screen heights away.
+
+Category: Standard 1080p
+Evaluation resolution for 16:9 video: 1920x1080
+Viewing distance: 3H
+Model: vmaf_v1.0.16_3d0h.json
+Score range: 0–100
+
+Category: Smartphone
+Evaluation resolution for 16:9 video: 1920x1080
+Viewing distance: 5H
+Model: vmaf_v1.0.16_5d0h.json
+Score range: 0–100
+
+Category: 4K default
+Evaluation resolution for 16:9 video: 3840x2160
+Viewing distance: 1.5H
+Model: vmaf_v1.0.16_1d5h_2160.json
+Score range: 0–100
+Netflix recommends this variant as the default 4K choice for most users.
+
+Category: 4K consumer TV
+Evaluation resolution for 16:9 video: 3840x2160
+Viewing distance: 3H
+Model: vmaf_v1.0.16_3d0h_2160.json
+Score range: 0–110
+This range represents the additional perceptual benefit of 4K over 1080p when both are viewed at 3H.
+
+The smartphone model does not imply an arbitrary smartphone pixel resolution. It uses a 1080p evaluation condition and a 5H viewing-distance calibration to account for reduced artifact visibility.
+
+General measurement notes
+-------------------------
+- libvmaf takes the distorted input first and the reference input second.
+- In all commands below, input 0 is dist.mp4 and input 1 is ref.mp4.
+- Both videos must contain corresponding frames with matching timing and must have matching dimensions at the filter input.
+- settb=AVTB establishes a common time base.
+- setpts=PTS-STARTPTS resets each video's starting timestamp. It does not correct content offsets, missing frames, or differing edits.
+- For SDR, Netflix recommends evaluating at 10-bit precision, including when the encoded source is 8-bit, to better capture banding. The commands use format=yuv420p10le on both inputs.
+- FFmpeg prints the pooled VMAF score and writes per-frame results to the specified JSON log.
+- -an excludes audio; -f null - discards the output video.
+- Commands use POSIX-shell backslash line continuation.
+- The explicit scaling commands below assume 16:9 landscape SDR video. Do not force other aspect ratios into these dimensions, because that stretches the image.
+- These SDR models are not appropriate for HDR content without an appropriate HDR measurement workflow.
+
+1. Original command: standard 1080p / 3H, no resizing
+----------------------------------------------------
+Use when both inputs already have the intended 1080p evaluation dimensions.
+Replace /path/to/vmaf/ with your VMAF repository location.
+
+ffmpeg -i dist.mp4 -i ref.mp4 \
+  -lavfi "[0:v]settb=AVTB,setpts=PTS-STARTPTS,format=yuv420p10le[dist]; \
+          [1:v]settb=AVTB,setpts=PTS-STARTPTS,format=yuv420p10le[ref]; \
+          [dist][ref]libvmaf=model='path=/path/to/vmaf/model/vmaf_v1.0.16/vmaf_v1.0.16_3d0h.json':log_fmt=json:log_path=vmaf.json" \
+  -an -f null -
+
+The commands below use relative model paths. Run them from the VMAF repository root, or replace the paths with absolute paths.
+
+2. 4K: default 1.5H model
+------------------------
+Both inputs are scaled to 3840x2160 with bicubic scaling.
+
+ffmpeg -i dist.mp4 -i ref.mp4 \
+  -lavfi "[0:v]settb=AVTB,setpts=PTS-STARTPTS,scale=3840:2160:flags=bicubic,format=yuv420p10le[dist]; \
+          [1:v]settb=AVTB,setpts=PTS-STARTPTS,scale=3840:2160:flags=bicubic,format=yuv420p10le[ref]; \
+          [dist][ref]libvmaf=model='path=model/vmaf_v1.0.16/vmaf_v1.0.16_1d5h_2160.json':log_fmt=json:log_path=vmaf_4k.json" \
+  -an -f null -
+
+3. Smartphone: 5H model
+----------------------
+Both inputs are scaled to 1920x1080 with bicubic scaling.
+
+ffmpeg -i dist.mp4 -i ref.mp4 \
+  -lavfi "[0:v]settb=AVTB,setpts=PTS-STARTPTS,scale=1920:1080:flags=bicubic,format=yuv420p10le[dist]; \
+          [1:v]settb=AVTB,setpts=PTS-STARTPTS,scale=1920:1080:flags=bicubic,format=yuv420p10le[ref]; \
+          [dist][ref]libvmaf=model='path=model/vmaf_v1.0.16/vmaf_v1.0.16_5d0h.json':log_fmt=json:log_path=vmaf_phone.json" \
+  -an -f null -
+
+4. 4K: consumer-TV 3H model
+--------------------------
+Use the same 4K preprocessing, changing the model filename to the 3H variant.
+The output log name is also changed here to keep the results separate.
+
+ffmpeg -i dist.mp4 -i ref.mp4 \
+  -lavfi "[0:v]settb=AVTB,setpts=PTS-STARTPTS,scale=3840:2160:flags=bicubic,format=yuv420p10le[dist]; \
+          [1:v]settb=AVTB,setpts=PTS-STARTPTS,scale=3840:2160:flags=bicubic,format=yuv420p10le[ref]; \
+          [dist][ref]libvmaf=model='path=model/vmaf_v1.0.16/vmaf_v1.0.16_3d0h_2160.json':log_fmt=json:log_path=vmaf_4k_3h.json" \
+  -an -f null -
+
+Sources consulted in the conversation
+-------------------------------------
+Netflix VMAF repository:
+https://github.com/Netflix/vmaf
+
+Netflix VMAF v1 model documentation (model filenames, viewing conditions, score ranges, 10-bit SDR guidance):
+https://github.com/Netflix/vmaf/blob/master/resource/doc/models_v1.md
+
+Netflix announcement:
+https://netflixtechblog.com/vmaf-v1-good-is-not-good-enough-60d7e4244ea8
+
+Secondary sources used for release requirements and FFmpeg examples:
+https://www.forasoft.com/learn/video-quality/articles-vqm/vmaf-explained
+https://www.forasoft.com/learn/video-quality/articles-vqm/measuring-quality-ffmpeg-libvmaf

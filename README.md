@@ -454,6 +454,28 @@ command order, as a standalone analysis:
   is skipped for that pad and the run notes it (frames compare in
   arrival order)
 
+- **VMAF v1.0.16 model reference** — the v1 SDR family: the four model
+  files behind the Config tab's **VMAF** choices (`hd` / `phone` / `4k` /
+  `4k_tv`; `auto` = hd at ≤1440p, 4k above): `vmaf_v1.0.16_3d0h.json` =
+  standard 1080p at 3 screen-heights viewing (1920×1080 grid, 0–100);
+  `vmaf_v1.0.16_5d0h.json` = smartphone at 5H (same 1080p grid — the
+  calibration accounts for reduced artifact visibility at phone
+  distance, not any phone pixel resolution, 0–100);
+  `vmaf_v1.0.16_1d5h_2160.json` = 4K default at 1.5H (3840×2160 grid,
+  0–100 — Netflix's recommended 4K pick); `vmaf_v1.0.16_3d0h_2160.json`
+  = 4K consumer TV at 3H (3840×2160 grid, **0–110** — the extra range
+  expresses 4K's perceptual benefit over 1080p at living-room distance).
+- **VMAF measurement conventions** — Netflix's own recipe, all four
+  models: libvmaf's pads take **[distorted][reference]** (distorted
+  first); `settb=AVTB` + `setpts=PTS-STARTPTS` on both pads gives a
+  common time base (content offsets, missing frames and differing edits
+  are NOT corrected); SDR is scored at 10-bit — `format=yuv420p10le` on
+  both pads even when the source is 8-bit (banding capture); a size
+  mismatch is scaled to the model's fixed 16:9 grid with
+  `scale=W:H:flags=bicubic` — never stretch another aspect ratio to
+  fit; these are SDR models (HDR needs its own workflow). Runnable
+  commands per category + sources: [doc/vmaf.txt](doc/vmaf.txt)
+
 ## VCA — video complexity analysis
 
 Where VMAF asks "how faithful is the output", **VCA** (Video Complexity
