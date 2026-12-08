@@ -848,6 +848,25 @@ traversal-looking is refused and downgrades).
 
 ffprobe's own JSON report on a file of the input (default) or output volume.
 
+### `GET /v1/mediainfo/record?dir=input&file=<name>`
+
+The **real `mediainfo`** (the MediaInfo binary — the plain `/v1/mediainfo`
+above is ffprobe under the old name), served from the **mediainfo table**.
+The stored payload answers as-is while the file's size + mtime still match
+its capture pair (fresh); otherwise the file is re-captured and the row
+re-stamped. The table fills from three paths: a startup background scan of
+both volumes, a stamp the moment fass creates an output, and this read's
+lazy re-capture. `dir` must be `input` or `output`; `file` is a **bare
+name** (no `/`, no `..`). `stored` = the table answered, `db` = the table
+was reachable (db down → fresh capture still answers, storing nothing; a
+startup scan never blocks any request).
+→ `{"found": true, "dir": …, "name": …, "tool": "mediainfo", "stored":
+bool, "db": bool, "json": {…}, "size": …, "mtime": …, "captured_at": …}`.
+400 bad `dir`/`file` (blank or path-shaped), 404 not in that volume, 502
+the binary could not read it, 503 `mediainfo` not installed on this
+deployment. `GET /v1/files/inspect?tool=mediainfo` is the same binary's
+**uncached twin** (it also takes manifest subpaths).
+
 ### `GET /v1/tsanalyze?target=output&file=<name>`  *(text/plain)*
 
 The tsanalyze tool's (tsduck suite) full report on an MPEG-TS file. The file

@@ -425,12 +425,19 @@ what is ticked.
 - **Graph controls** — above the chart: a **vmaf range** pair (the y-axis
   window, default **60–100**; a low end not below the high end is refused
   with a note and the axis stays 0–100) and a **time window** pair
-  (the x-axis window in the axis's own units — seconds for the usual
+  (labelled **t.beg, t.end (secs)** — the x-axis window in the axis's own
+  units — seconds for the usual
   video curve — default the whole file; the *to* field's placeholder
   shows the file's real duration once drawn, and an empty window says
   so instead of drawing nothing silently). Any change redraws the
   curves on screen instantly; the tiles keep the whole-file pooled
   numbers.
+- **Right-click a filename** for the **mediainfo** popup: MediaInfo's own
+  JSON for that output file, served from the database whenever the stored
+  copy still matches the file's size + mtime (otherwise it is re-read and
+  stored — the note under the JSON says which). Close with the popup's
+  **close** button, a backdrop click or Esc. The Files tab's right-click
+  menu has carried the same **mediainfo** item all along (uncached there).
 
 `#scores` deep-links the tab. Like the single-file path, batch scores
 land in the scores volume (`<uuid4>_vmaf.json` + a `master.txt` line)
